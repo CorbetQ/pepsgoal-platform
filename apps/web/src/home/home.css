@@ -74,7 +74,7 @@ article h2:first-child { margin-top:0; }
 a { color:var(--accent); }
 input,select,textarea { border-color:var(--muted); }
 @media (prefers-reduced-motion:no-preference) {
-  @keyframes open-page { from { opacity:.65; transform:translateY(4px); } to { opacity:1;transform:none; } }
+  @keyframes open-page { from { transform:translateY(4px); } to { transform:none; } }
   .hero,dialog[open],.preferences > h1 { animation:open-page .22s ease-out; }
   button { transition:background-color .15s, border-color .15s, transform .15s; }
   .shortcuts button:active,button.primary:active { transform:translateY(2px); }
