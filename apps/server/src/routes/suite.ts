@@ -28,7 +28,7 @@ export default async function suiteRoutes(app:FastifyInstance) {
     if(!prefs?.home_summary) return {home:null,food:null};
     const [result]=await sql`with entries as(select r,p.id as property,timezone(p.zone,now())::date as today from home_books b
       join home_properties p on (p.owner_id,p.id)=(b.owner_id,b.property_id)
-      cross join lateral jsonb_array_elements(b.records) r where b.owner_id=${owner}), active as (
+      cross join lateral jsonb_array_elements(b.records) r where b.owner_id=${owner} and not p.archived), active as (
       select * from entries e where not exists(select 1 from entries c where c.property=e.property and c.r->>'kind'='completion' and
         c.r->'data'->>'task'=e.r->>'id' and c.r->'data'->>'day'=e.r->'data'->>'day'))
       select count(*) filter(where r->>'kind'='task' and coalesce(nullif(r->'data'->>'postponed',''),r->'data'->>'day')<=today::text)::integer as "tasksDue",
@@ -37,6 +37,20 @@ export default async function suiteRoutes(app:FastifyInstance) {
         (r->'data'->>'amount')::numeric*100) filter(where r->>'kind'='bill' and r->'data'->>'status'='Confirmée'
         and r->'data'->>'type'<>'Mensualité' and left(r->'data'->>'day',7)=left(today::text,7))::bigint as "confirmedMonthlyCents",
       (select max(updated_at) from home_books where owner_id=${owner}) as "updatedAt" from active`;
-    return {home:result?.updatedAt?result:null,food:null};
+    const consumption=await sql`with entries as (
+      select b.property_id,r,timezone(p.zone,now())::date as today from home_books b
+      join home_properties p on (p.owner_id,p.id)=(b.owner_id,b.property_id)
+      cross join lateral jsonb_array_elements(b.records) r where b.owner_id=${owner} and not p.archived
+    ), readings as (
+      select property_id,today,r->'data' as d,lag(r->'data') over (
+        partition by property_id,r->'data'->>'meter' order by r->'data'->>'day',r->'data'->>'time'
+      ) as previous from entries where r->>'kind'='reading'
+    )
+    select m.r->'data'->>'unit' as unit,sum((d->>'value')::numeric-(previous->>'value')::numeric)::text as quantity
+    from readings s join entries m on m.property_id=s.property_id and m.r->>'kind'='meter' and m.r->>'id'=d->>'meter'
+    where previous is not null and (previous->>'day')::date>=date_trunc('month',s.today)
+    and (d->>'day')::date<=s.today and (d->>'change') is distinct from 'Remplacement du compteur'
+    group by m.r->'data'->>'unit' order by unit`;
+    return {home:result?.updatedAt?{...result,consumption}:null,food:null};
   });
 }

@@ -30,3 +30,5 @@ Construisez le web dans un autre terminal avec `HOME_ENABLED=true PEPSGOAL_API=h
 ## Migration et retour arrière
 
 Les migrations 0012 à 0019 ajoutent tables, colonnes et contraintes. Déployez le schéma en préproduction avec le flag désactivé, sauvegardez la base et validez la restauration dans une instance isolée avant l’activation. Les clients historiques peuvent omettre le champ d’archivage. Pour revenir en arrière, désactivez le flag, reconstruisez le web et rétablissez la révision applicative précédente en conservant les tables. Les opérations de migration ou de déploiement en production relèvent de l’exploitant.
+
+Après connexion, le tableau privé de la plateforme est accessible sous `/suite/` ou depuis les paramètres web de PepsHome. Les écarts de consommation sont regroupés par énergie et unité pour les intervalles entièrement compris dans le mois civil de chaque logement. Les remplacements de compteur et les logements archivés sont exclus.

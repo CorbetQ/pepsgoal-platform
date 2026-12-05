@@ -19,6 +19,9 @@ const meter=row('meter',{name:'Gaz',unit:'Gaz · m³'}),room=row('room',{name:'S
 const doc=row('document',{name:'Bail',category:'Bail'}),file=path+'/documents/'+doc.id+'/file';
 const records=[room,meter,doc,row('asset',{name:'Fauteuil',room:room.id}),row('reading',{meter:meter.id,day:'2026-03-10',time:'09:00',value:'60'}),
   row('task',{name:'Inspection',day:'2026-03-01',cadence:'Chaque mois',type:'Professionnel'})];
+const localDay=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris'}).format(new Date());
+const water=row('meter',{name:'Eau',unit:'Eau · m³'});
+records.push(water,...['10','12.5'].map((value,index)=>row('reading',{meter:water.id,day:localDay,time:'0'+index+':00',value})));
 await call('PUT',book,200,a.token,{version:0,records});await call('PUT',book,200,a.token,{version:0,records});
 const second=await call('POST','/v1/auth/login',200,null,{username:a.username,password:a.password});
 assert.deepEqual((await call('GET',book,200,second.accessToken)).records,records);
@@ -38,7 +41,9 @@ for(const role of ['reader','editor']){
 }
 assert.equal((await call('GET','/v1/suite/summary',200,a.token)).home,null);
 await call('PUT','/v1/suite/preferences',200,a.token,{homeSummary:true});
-assert.equal((await call('GET','/v1/suite/summary',200,a.token)).home.tasksDue,1);
+const summary=(await call('GET','/v1/suite/summary',200,a.token)).home;
+assert.equal(summary.tasksDue,1);
+assert.ok(summary.consumption.some(r=>r.unit==='Eau · m³' && Number(r.quantity)===2.5));
 await call('PUT','/v1/suite/preferences',200,a.token,{homeSummary:false});
 assert.equal((await call('GET','/v1/suite/summary',200,a.token)).home,null);
 await call('PUT',path+'/connections',400,a.token,{sensors:true,vacation:false,weather:null});

@@ -93,6 +93,7 @@ writeFileSync(path.join(dist, 'index.html'), page({ platform: 'web', fonts, font
 const homeDist = path.join(dist, 'home');
 cpSync(path.join(here, 'src/home'), homeDist, { recursive: true });
 if (process.env.HOME_ENABLED === 'true') {
+  cpSync(path.join(here, 'src/suite'), path.join(dist, 'suite'), {recursive: true});
   writeFileSync(path.join(homeDist, 'config.js'), 'export const apiOrigin = ' + JSON.stringify(API) + ';\n');
 }
 copyFileSync(path.join(here, 'public/.htaccess'), path.join(dist, '.htaccess'));

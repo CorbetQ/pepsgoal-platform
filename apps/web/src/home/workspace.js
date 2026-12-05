@@ -190,6 +190,7 @@ export function install({node,action,field,form,render,read,write,report,file,at
       privacy(pane,{node,action,form,field,request,loggedIn,homes,read,file,erase,logout,render});
       if(loggedIn()){
         const privacy=node('article');privacy.append(node('h2','Compte PepsID · Peps Suite'));pane.append(privacy);
+        const dashboard=node('a','Ouvrir mon tableau Peps Suite');dashboard.href='../suite/';privacy.append(dashboard);
         const prefs=await request('/v1/suite/preferences');if(seq!==generation)return;
         privacy.append(node('p',prefs.homeSummary?'Le résumé du logement est partagé avec votre tableau Peps Suite.':'Le partage du résumé est désactivé.'));
         privacy.append(action(prefs.homeSummary?'Révoquer le partage':'Autoriser le résumé dans Peps Suite',async()=>{
