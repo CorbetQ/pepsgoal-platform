@@ -1,5 +1,5 @@
-const cacheName='pepshome-shell-0.3.0';
-const shell=['./','./index.html','./icon.svg','./maison.svg','./home.css','./home.js','./config.js','./workspace.js','./energy.js','./domain.js','./catalog/sections.json','./documents.js','./connections.js','./offline.js','./layout.js','./privacy.js'];
+const cacheName='pepshome-shell-0.4.0';
+const shell=['./','./index.html','./icon.svg','./maison.svg','./home.css','./home.js','./config.js','./workspace.js','./energy.js','./domain.js','./catalog/sections.json','./documents.js','./connections.js','./offline.js','./layout.js','./privacy.js','./confirmation.js','./schedule.js'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(shell))));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('pepshome-shell-')&&k!==cacheName).map(k=>caches.delete(k))))));
 self.addEventListener('fetch',event=>{

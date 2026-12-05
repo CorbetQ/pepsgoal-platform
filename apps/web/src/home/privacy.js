@@ -1,3 +1,4 @@
+import {confirmAction} from './confirmation.js';
 export function privacy(pane,ui){
   const {node,action,form,field,request,loggedIn,homes,read,file}=ui;
   const panel=node('article');panel.append(node('h2','Mes données'),node('p',loggedIn()?'Les dossiers du compte sont privés. Les invitations et les partages avec Peps Suite se gèrent séparément.':'Les dossiers invités restent dans ce navigateur. La suppression des données du site les efface.'));
@@ -15,9 +16,9 @@ export function privacy(pane,ui){
   if(loggedIn())panel.append(action('Appareils et sessions',async()=>{
     const {items}=await request('/v1/suite/sessions');const s=node('div');
     for(const r of items)s.append(node('p',r.device+' · '+new Date(r.createdAt).toLocaleDateString('fr')),action('Révoquer cette session',async()=>{
-      if(confirm('Révoquer le renouvellement de cette session ?')){await request('/v1/suite/sessions/'+r.id,'DELETE');ui.render();}
+      if(await confirmAction('Révoquer le renouvellement de cette session ?')){await request('/v1/suite/sessions/'+r.id,'DELETE');ui.render();}
     }));
-    s.append(action('Déconnecter tous les appareils',async()=>{if(confirm('Révoquer toutes les sessions PepsGoal et PepsHome ? Les accès déjà émis expirent sous 15 minutes.')){
+    s.append(action('Déconnecter tous les appareils',async()=>{if(await confirmAction('Révoquer toutes les sessions PepsGoal et PepsHome ? Les accès déjà émis expirent sous 15 minutes.')){
       await request('/v1/suite/sessions/revoke-all','POST',{confirm:true});await ui.logout();}}));panel.append(s);
   }));
   panel.append(action('Supprimer mes données PepsHome',()=>form('Effacer les données PepsHome',[

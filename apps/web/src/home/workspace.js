@@ -1,3 +1,4 @@
+import {confirmAction} from './confirmation.js';
 import {privacy} from './privacy.js';
 import {overlaps} from './layout.js';
 import {connections} from './connections.js';
@@ -190,7 +191,7 @@ export function install({node,action,field,form,render,read,write,report,file,at
         if(kind==='task'){if(rows.some(e=>e.kind==='completion'&&e.data.task===r.id&&e.data.day===d.day))card.append(node('p','Tâche validée'));
           else if(home.role!=='reader')card.append(action('Valider la réalisation',async()=>{await write(home,book.version,completeTask(rows,r,today));render();}));}
         if(home.role!=='reader' && kind!=='completion')card.append(action('Modifier',()=>editor(kind,r,book,home)));
-        if(home.role!=='reader')card.append(action('Supprimer',async()=>{if(confirm('Supprimer cette fiche ?')){const next=rows.filter(e=>e.id!==r.id);validateBook(next,catalog);await write(home,book.version,next);render();}}));results.append(card);
+        if(home.role!=='reader')card.append(action('Supprimer',async()=>{if(await confirmAction('Supprimer cette fiche ?')){const next=rows.filter(e=>e.id!==r.id);validateBook(next,catalog);await write(home,book.version,next);render();}}));results.append(card);
       }
     }
     cards();pane.append(results);
@@ -219,7 +220,7 @@ export function install({node,action,field,form,render,read,write,report,file,at
         if(prefs.homeSummary){const summary=await request('/v1/suite/summary');
           privacy.append(node('p',summary.home?summary.home.tasksDue+' tâches dues · '+summary.home.warrantiesNear+' garanties à échéance sous 30 jours':'Résumé indisponible.'));}
       }
-      const c=node('article');c.append(node('h2','Mises à jour'),node('p','Version web · 0.3.0'));
+      const c=node('article');c.append(node('h2','Mises à jour'),node('p','Version web · 0.4.0'));
       const a=node('a','Consulter les versions de PepsHome');a.href='https://github.com/CorbetQ/PepsHome/releases';c.append(a);pane.append(c);return;
     }
     const hero=node('div');hero.className='hero';const text=node('div');
@@ -254,7 +255,7 @@ export function install({node,action,field,form,render,read,write,report,file,at
       if(book.status){
         pane.append(node('p',book.status));
         if(book.status.startsWith('Conflit'))pane.append(action('Exporter les modifications locales',()=>exportFile('PepsHome-conflit.json','application/json',JSON.stringify(book.records,null,2))),
-          action('Reprendre la version serveur',async()=>{if(confirm('Abandonner les modifications locales de ce dossier ?')){await queue.discard(h.id);render();}}));
+          action('Reprendre la version serveur',async()=>{if(await confirmAction('Abandonner les modifications locales de ce dossier ?')){await queue.discard(h.id);render();}}));
         else if(loggedIn())pane.append(action('Synchroniser maintenant',async()=>{await queue.reconnect();render();}));
       }
       if(area==='Accueil')pane.append(action('Historique du logement',async()=>{

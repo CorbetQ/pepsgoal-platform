@@ -1,3 +1,5 @@
+import {scheduleControl} from './schedule.js';
+import {confirmAction} from './confirmation.js';
 import {changes} from './domain.js';
 import {BookQueue} from './offline.js';
 import {localFile,putLocalFile,pruneLocalFiles} from './documents.js';
@@ -19,6 +21,7 @@ function node(tag, value) {
 function action(text, fn) {
   const b = node('button', text);
   b.type = 'button';
+  if (/^(Supprimer|Effacer|Révoquer)\b/u.test(text)) b.classList.add('danger');
   b.onclick = () => Promise.resolve().then(fn).catch(report);
   return b;
 }
@@ -91,35 +94,36 @@ function visits(pane,h){
   const end=h.contractEnd ? new Intl.DateTimeFormat('fr',{dateStyle:'long',timeZone:'UTC'}).format(new Date(h.contractEnd+'T00:00:00Z')) : 'À définir';
   card.append(node('h3','Fin de contrat'),node('p',end));
   if(h.role!=='reader')card.append(action('Modifier',()=>propertyForm(h)));
-  if(!h.share)card.append(action(h.archived?'Désarchiver':'Archiver',async()=>{if(confirm(h.archived?'Désarchiver ce logement ?':'Archiver ce logement et conserver son dossier ?'))await save({...h,archived:!h.archived});}));
+  if(!h.share)card.append(action(h.archived?'Désarchiver':'Archiver',async()=>{if(await confirmAction(h.archived?'Désarchiver ce logement ?':'Archiver ce logement et conserver son dossier ?'))await save({...h,archived:!h.archived});}));
   if(!h.share)card.append(
-    action('Supprimer',async()=>{if(confirm('Supprimer ce logement et ses rendez-vous ?')) await save(h,true);}));
+    action('Supprimer',async()=>{if(await confirmAction('Supprimer ce logement et ses rendez-vous ?')) await save(h,true);}));
   pane.append(card,node('h2','États des lieux de sortie'),node('p','Horaires du logement · '+h.zone));
   if (!h.inspections.length) pane.append(node('p','Aucun rendez-vous prévu.'));
   for (const v of [...h.inspections].sort((a,b)=>a.at.localeCompare(b.at))) {
     const entry=node('article');
     entry.append(node('h3',new Intl.DateTimeFormat('fr',{dateStyle:'full',timeStyle:'short',timeZone:h.zone}).format(new Date(v.at))),
       node('p',v.note));if(h.role!=='reader')entry.append(action('Modifier',()=>visitForm(h,v)),action('Supprimer',async()=>{
-        if(confirm('Supprimer ce rendez-vous ?')) await save({...h,inspections:h.inspections.filter(i=>i.id!==v.id)});
+        if(await confirmAction('Supprimer ce rendez-vous ?')) await save({...h,inspections:h.inspections.filter(i=>i.id!==v.id)});
       })); pane.append(entry);
   }
   if(h.role!=='reader')pane.append(action('Planifier un rendez-vous',()=>visitForm(h)));
   if(session && !h.share)pane.append(action('Gérer le partage du foyer',async()=>{
     const members=await request(homePath(h,'/members'));const box=node('article');box.append(node('h3','Partage du foyer'));
     for(const m of members.items)box.append(node('p',m.username+' · '+(m.role==='reader'?'Lecture':'Édition')+' · '+(m.accepted?'Acceptée':'En attente')),action('Révoquer '+m.username,async()=>{
-      if(confirm('Révoquer cet accès ?')){await request('/v1/home/shares/'+m.id,'DELETE');render();}
+      if(await confirmAction('Révoquer cet accès ?')){await request('/v1/home/shares/'+m.id,'DELETE');render();}
     }));
     box.append(action('Inviter une personne',()=>{
       const l=node('label','Rôle'),select=node('select');select.name='role';for(const [v,t] of [['reader','Lecture'],['editor','Édition']]){const o=node('option',t);o.value=v;select.append(o);}l.append(select);
       form('Inviter dans le foyer',[field('username','Identifiant PepsGoal','text','',true),l],async d=>{await request(homePath(h,'/members'),'POST',Object.fromEntries(d));render();},'Envoyer l’invitation');
     }));pane.append(box);
   }));
-  if(h.share)pane.append(action('Quitter ce partage',async()=>{if(confirm('Quitter le foyer partagé ?')){await request('/v1/home/shares/'+h.share,'DELETE');await reload();}}));
+  if(h.share)pane.append(action('Quitter ce partage',async()=>{if(await confirmAction('Quitter le foyer partagé ?')){await request('/v1/home/shares/'+h.share,'DELETE');await reload();}}));
 }
 function field(name,title,type,value='',required=false) {
   const label=node('label',title), input=node(type==='textarea'?'textarea':'input');
   if(type!=='textarea') input.type=type;
-  input.name=name; input.value=value; input.required=required; label.append(input); return label;
+  input.name=name; input.value=value; input.required=required; label.append(input);
+  return ['date','time','datetime-local'].includes(type) ? scheduleControl(label,input,type) : label;
 }
 function form(title,fields,onSubmit,button='Enregistrer') {
   $('error').textContent=''; $('title').textContent=title; $('fields').replaceChildren(...fields);
