@@ -96,3 +96,12 @@ svg.plan{width:100%;max-height:260px;background:var(--soft)}meter{display:block;
 @media(forced-colors:active){button[aria-current],button[aria-expanded=true]{outline:2px solid Highlight}select{appearance:auto}}
 @media print{body:has(#insurance-print)>*:not(#insurance-print){display:none!important}#insurance-print{display:block;color:#111;background:white}#insurance-print article{break-inside:avoid}#insurance-print p{color:#222}#insurance-print img{max-width:100%;max-height:62vh;object-fit:contain}}
 .reading-dialog>div{padding:20px}.reading-dialog h2{margin-top:0}
+.schedule-dialog{max-width:calc(100vw - 12px)}
+.month-strip strong{min-width:0;overflow-wrap:anywhere;text-align:center}
+@media(max-width:420px){
+ .schedule-dialog{width:calc(100vw - 12px)}
+ .schedule-body{padding-inline:6px}
+ .month-grid button{min-width:0;padding-inline:0;white-space:nowrap;font-variant-numeric:tabular-nums}
+ .month-strip{gap:4px}
+ .month-strip button{flex:none;padding-inline:8px;min-width:44px}
+}
