@@ -1,3 +1,4 @@
+import {restoreLocal} from './restore.js';
 import {scheduleControl} from './schedule.js';
 import {confirmAction} from './confirmation.js';
 import {changes} from './domain.js';
@@ -12,6 +13,8 @@ const localKey = 'pepshome.properties.v1';
 let session, selected, editing, homes = [], invitations=[], showArchived=false;
 const queue=new BookQueue(request);
 const homeKey=h=>h.share||h.id;
+const selectionKey=()=> 'pepshome.active.'+(queue.user||'local');
+function selectHousing(id){selected=id;localStorage.setItem(selectionKey(),id);}
 function homePath(h,suffix=''){return '/v1/home/properties/'+h.id+suffix+(h.share?'?share='+encodeURIComponent(h.share):'');}
 function node(tag, value) {
   const element = document.createElement(tag);
@@ -66,18 +69,18 @@ async function save(item, remove = false) {
       if(remove)await pruneLocalFiles(item.id,new Set());
     });
   }
-  selected = homeKey(item);
+  selectHousing(homeKey(item));
   await reload();
 }
 function render() {
   const visible=homes.filter(h=>showArchived||!h.archived);
-  const h=visible.find(row=>homeKey(row)===selected)||visible[0];
+  const h=visible.find(row=>homeKey(row)===(selected||localStorage.getItem(selectionKey())))||visible[0];
   const list = $('list'), pane = $('detail');
   list.replaceChildren(); pane.replaceChildren();
   $('mode').textContent = session ? 'Compte PepsGoal' : 'Sur cet appareil';
   $('account').textContent = session ? 'Déconnexion' : 'Connexion PepsGoal';
   visible.slice().sort((a,b)=>a.name.localeCompare(b.name,'fr')).forEach(row => {
-    const b = action(row.name+(row.share?' · partagé':''),()=>{selected=homeKey(row); render();});
+    const b = action(row.name+(row.share?' · partagé':''),()=>{selectHousing(homeKey(row)); render();});
     if (row === h) b.setAttribute('aria-current','true');
     list.append(b);
   });
@@ -184,6 +187,10 @@ $('editor').onclose=()=>{$('fields').replaceChildren(); editing=null;};
 window.addEventListener('storage',()=>{if(!session) reload().catch(report);});
 const drawWorkspace=install({node,action,field,form,render,report,
   loggedIn:()=>Boolean(session),
+  chooseHome:h=>{selectHousing(homeKey(h));if(h.archived)showArchived=true;},
+  addHome:()=>propertyForm(),
+  openDate:(h,v)=>{if(h.role==='reader'){render();return;}if(v)visitForm(h,v);else propertyForm(h);},
+  async restore(raw,copy,catalog){if(session)throw Error('Restauration réservée au mode local.');selectHousing(await restoreLocal(raw,catalog,localKey,copy));showArchived=true;await reload();},
   request,queue,homes:()=>homes,
   history:async h=>session?(await request(homePath(h,'/book/history'))).items:h.history||[],
   logout:async()=>{$('account').click();},

@@ -9,7 +9,7 @@ export function privacy(pane,ui){
       for(const d of book.records.filter(r=>r.kind==='document')){
         const f=await file(h,d.id);if(f)attachments.push({documentId:d.id,version:f.version,mime:f.mime,content:f.content});
       }
-      result.push({id:h.id,name:h.name,zone:h.zone,contractEnd:h.contractEnd,inspections:h.inspections,records:book.records,attachments});
+      result.push({id:h.id,name:h.name,zone:h.zone,archived:Boolean(h.archived),contractEnd:h.contractEnd,inspections:h.inspections,records:book.records,attachments});
     }
     const a=node('a'),url=URL.createObjectURL(new Blob([JSON.stringify({schemaVersion:1,properties:result},null,2)],{type:'application/json'}));a.href=url;a.download='PepsHome-export.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
   }));

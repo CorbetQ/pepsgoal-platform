@@ -28,6 +28,8 @@ export function validateBook(rows, catalog) {
       if (f.type==='choice') check(f.options.includes(v),bad);
       if (f.type.startsWith('ref:')) check(ids.get(v)===f.type.slice(4),'Une fiche liée est absente ou utilisée ailleurs.');
     }
+    if(kind==='handover'&&data.status==='Terminée')check(['keys','badges','reading','notes'].every(k=>data[k]?.trim())&&rows.some(r=>r.id===data.reading&&r.kind==='reading'&&r.data.move==='Sortie'),'Complétez la remise et sélectionnez un relevé de sortie.');
+    if(kind==='bill'&&data.start&&data.end)check(data.start<=data.end,'Période de facture inversée.');
     if(kind==='asset' && data.depreciation)check(Number(data.depreciation)<=100 && data.valuation?.trim(),'Précisez une estimation entre 0 et 100 % et sa justification.');
     if (kind==='meter' && data.factor) check(+data.factor>0 && data.source?.trim(),'Précisez la source et un coefficient gaz positif.');
     if (kind==='profile' && data.arrival && data.departure) check(data.departure>=data.arrival,'La sortie précède l’entrée.');
@@ -59,11 +61,11 @@ export function nextDue(day, cadence) {
   return d.toISOString().slice(0,10);
 }
 
-export function completeTask(rows, task, day) {
+export function completeTask(rows, task, day, actor) {
   if(rows.some(r=>r.kind==='completion' && r.data.task===task.id && r.data.day===task.data.day)) return rows;
   const next=nextDue(task.data.day,task.data.cadence);const updated={...task.data,day:next};delete updated.postponed;
   return [...rows.map(r=>r.id===task.id && next?{...r,data:updated}:r),
-    {kind:'completion',id:crypto.randomUUID(),data:{name:task.data.name,task:task.id,day:task.data.day,done:day}}];
+    {kind:'completion',id:crypto.randomUUID(),data:{name:task.data.name,task:task.id,day:task.data.day,done:day,...(actor?{actor}:{})}}];
 }
 
 export function meterTotals(rows,meter) {

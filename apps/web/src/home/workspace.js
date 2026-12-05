@@ -1,3 +1,7 @@
+import {desk} from './desk.js';
+import {budget,explainBill,linked,gaps,models,nameOf,civilToday} from './notebook.js';
+import {restorePanel} from './restore.js';
+import {photoReading,boxLabel,scanBox,conditionPhotos,intervention} from './private-tools.js';
 import {confirmAction} from './confirmation.js';
 import {privacy} from './privacy.js';
 import {overlaps} from './layout.js';
@@ -10,10 +14,19 @@ const labels=['Accueil','Énergie','Inventaire','Entretien','Plus'];
 const paths=['M3 10l9-7 9 7M5 9v12h5v-6h4v6h5V9','M13 2L5 14h6l-1 8 10-13h-7z','M3 7l9-4 9 4v11l-9 4-9-4zM3 7l9 4 9-4m-9 4v11','M5 5h14v16H5zM9 5V3h6v2m-7 8 3 3 6-6','M5 6h14M5 12h14M5 18h14'];
 let area='Accueil', active={'Entretien':'task'}, search='', generation=0, settings=false;
 const catalog=await fetch(new URL('./catalog/sections.json',import.meta.url)).then(r=>r.json());
-export function install({node,action,field,form,render,read,write,report,file,attach,request,loggedIn,queue,homes,erase,logout,history:activity}) {
+export function install({node,action,field,form,render,read,write,report,file,attach,request,loggedIn,queue,homes,erase,logout,history:activity,chooseHome,addHome,openDate,restore}) {
+  let pinned=null,coverage=false;
+  const ui={node,action,field,form,render,read,write,file,report,homes,catalog,select,exportFile,confirm:confirmAction,restore:(raw,copy)=>restore(raw,copy,catalog),route};
+  function route({home:h,entry,visit}){
+    chooseHome(h);settings=false;search='';
+    if(!entry){area='Accueil';pinned=null;render();openDate(h,visit);return;}
+    area=catalog[entry.kind].area;active[area]=entry.kind;pinned={home:h.id,id:entry.id};coverage=false;
+    render();document.getElementById('detail').focus({preventScroll:true});window.scrollTo(0,0);
+  }
   const root=document.documentElement;
   const theme=()=>{const t=localStorage.getItem('pepshome.theme')||'Système';
     root.dataset.dark=String(t==='Sombre'||(t==='Système'&&matchMedia('(prefers-color-scheme:dark)').matches));
+    root.dataset.comfort=String(localStorage.getItem('pepshome.comfort')==='true');
     root.dataset.accent=localStorage.getItem('pepshome.accent')||'Lagune';};
   theme();matchMedia('(prefers-color-scheme:dark)').addEventListener('change',theme);
   function select(label,values,value) {
@@ -31,7 +44,7 @@ export function install({node,action,field,form,render,read,write,report,file,at
     return svg;
   }
   function navigate(index, section) {
-    settings=false;
+    settings=false;pinned=null;coverage=false;
     area=labels[index];
     if(section) active[area]=section;
     search='';
@@ -66,6 +79,7 @@ export function install({node,action,field,form,render,read,write,report,file,at
         if(['decimal','integer','money'].includes(f.type)) el.lastChild.inputMode=f.type==='integer'?'numeric':'decimal';
       }return el;
     });
+    if(type==='reading')inputs.unshift(photoReading(ui,home,book.records));
     form(sec.singular,inputs,async values=>{
       const data={};for(const f of sec.fields){let v=values.get(f.key).trim();if(['decimal','money'].includes(f.type))v=v.replace(',','.');if(v)data[f.key]=v;}
       const rows=[...book.records.filter(r=>r.id!==entry.id),{kind:type,id:entry.id,data}];validateBook(rows,catalog);
@@ -77,9 +91,14 @@ export function install({node,action,field,form,render,read,write,report,file,at
     const kind=active[area]||secKeys[0],sec=catalog[kind];
     const controls=node('div');controls.className='sectionbar';
     const [chooser,sel]=select('Rubrique',secKeys.map(k=>[k,catalog[k].label]),kind);controls.append(chooser);
-    sel.onchange=()=>{active[area]=sel.value;search='';render();};
+    sel.onchange=()=>{pinned=null;coverage=false;active[area]=sel.value;search='';render();};
     const items=rows.filter(r=>r.kind===kind);
     if(home.role!=='reader' && kind!=='completion' && (kind!=='profile'||!items.length))controls.append(action('Ajouter · '+sec.singular,()=>editor(kind,{id:crypto.randomUUID(),data:{}},book,home)));
+    if(pinned?.home===home.id)controls.append(action('Afficher toute la rubrique',()=>{pinned=null;render();}));
+    if(kind==='asset')controls.append(action(coverage?'Afficher tous les équipements':'Équipements à couverture incomplète',()=>{coverage=!coverage;render();}));
+    if(kind==='box')controls.append(scanBox(ui,home,rows,r=>route({home,entry:r})));
+    if(kind==='moveCost')for(const line of budget(rows))pane.append(node('p',line));
+    if(area==='Plus'){const pack=node('div');pane.append(action('Préparer un dossier d’intervention',()=>{pack.replaceChildren();intervention(ui,home,rows,pack);}),pack);}
     pane.append(controls);const results=node('div');
     const lookup=v=>rows.find(r=>r.id===v)?.data.name||v;
     if(home.role!=='reader' && kind==='reading'){
@@ -111,7 +130,7 @@ export function install({node,action,field,form,render,read,write,report,file,at
         const lines=[sec.fields.map(f=>f.label),...matching().map(cells)];exportFile('PepsHome-'+kind+'.csv','text/csv;charset=utf-8','\ufeff'+lines.map(l=>l.map(esc).join(';')).join('\r\n'));
       }));
     }
-    function matching(){return items.filter(r=>Object.values(r.data).some(v=>lookup(v).toLocaleLowerCase('fr').includes(search.toLocaleLowerCase('fr'))));}
+    function matching(){return items.filter(r=>(pinned?.home!==home.id||pinned.id===r.id)&&(!coverage||kind!=='asset'||gaps(r).length)).filter(r=>Object.values(r.data).some(v=>lookup(v).toLocaleLowerCase('fr').includes(search.toLocaleLowerCase('fr'))));}
     function cards(){results.replaceChildren();if(!matching().length) results.append(node('p',items.length?'Aucun résultat.':'Aucune fiche pour ce logement.'));
       for(const r of matching()){
         const d=r.data,card=node('article');card.append(node('h3',d.name||lookup(d.meter)+' · '+d.day));const dl=node('dl');
@@ -140,6 +159,42 @@ export function install({node,action,field,form,render,read,write,report,file,at
           card.append(node('p','Consommation relevée · '+qty.toLocaleString('fr')+' '+d.unit.split(' · ')[1]));
           if(d.unit==='Gaz · m³'&&d.factor)card.append(node('p','Équivalent · '+(qty*Number(d.factor)).toLocaleString('fr')+' kWh'));
         }}
+        const editable=home.role!=='reader';
+        const newEntry=(type,data)=>editor(type,{kind:type,id:crypto.randomUUID(),data},book,home);
+        if(kind==='room'){
+          card.append(node('h3','Carnet de la pièce'));
+          for(const row of linked(rows,r))card.append(action(catalog[row.kind].singular+' · '+nameOf(row),()=>route({home,entry:row})));
+          if(editable)card.append(action('Ajouter un équipement ici',()=>newEntry('asset',{room:r.id})));
+        }
+        if(kind==='asset'){
+          if(gaps(r).length)card.append(node('p','Couverture à compléter · '+gaps(r).join(', ')));
+          card.append(node('h3','Historique de l’équipement'));
+          if(d.purchase)card.append(node('p',d.purchase+' · Achat · '+(d.amount||'Non renseigné')+' €'));
+          const repairs=rows.filter(x=>x.kind==='repair'&&x.data.asset===r.id).sort((a,b)=>(a.data.day||'').localeCompare(b.data.day||''));
+          for(const x of repairs)card.append(action([x.data.day,x.data.name,x.data.status,x.data.cost&&x.data.cost+' €'].filter(Boolean).join(' · '),()=>route({home,entry:x})));
+          card.append(node('p','Frais de réparation renseignés · '+(repairs.reduce((sum,x)=>sum+Math.round(Number(x.data.cost||0)*100),0)/100).toLocaleString('fr')+' €'));
+          if(editable){
+            card.append(action('Ajouter une réparation',()=>newEntry('repair',{asset:r.id,day:civilToday(home)})));
+            for(const model of models(r))card.append(action(model,()=>newEntry('task',{name:model,asset:r.id,cadence:'Chaque année',day:civilToday(home),type:'Entretien courant',notes:'Adapter à la notice du fabricant.'})));
+          }
+        }
+        if(kind==='handover'){
+          const missing=['keys','badges','reading','notes'].filter(k=>!d[k]).map(k=>catalog.handover.fields.find(f=>f.key===k).label);
+          card.append(node('p',missing.length?'À compléter · '+missing.join(', '):'Informations de remise renseignées.'));
+        }
+        if(kind==='bill')for(const line of explainBill(r,rows))card.append(node('p',line));
+        if(kind==='box')card.append(action('Étiquette QR privée',()=>boxLabel(ui,home,r,rows)));
+        if(kind==='condition'){const view=node('div');card.append(action('Comparer les photos',()=>conditionPhotos(ui,home,r,rows,view)),view);}
+        if(kind==='meter'&&editable){
+          const day=civilToday(home),time=new Intl.DateTimeFormat('fr',{hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:home.zone}).format(new Date());
+          card.append(action('Saisir un relevé de ce compteur',()=>newEntry('reading',{day,time,meter:r.id})));
+          const last=consumptionSeries(rows,r).filter(x=>x.delta!==null&&x.day>x.start).at(-1);
+          if(last&&d.alertRate){
+            const over=last.delta/((Date.parse(last.day)-Date.parse(last.start))/86400000)>Number(d.alertRate);
+            if(over)card.append(action('Programmer un relevé de contrôle',()=>newEntry('task',{day:new Date(Date.parse(day)+86400000).toISOString().slice(0,10),meter:r.id,name:'Contrôler '+d.name,cadence:'Une fois',type:'Entretien courant'})));
+            if(rows.some(x=>x.kind==='task'&&x.data.meter===r.id&&x.data.day<=last.day))card.append(node('p',over?'Contrôle · seuil toujours dépassé':'Contrôle · retour sous le seuil'));
+          }
+        }
         if(kind==='supply'&&Number(d.stock)<=Number(d.threshold))card.append(node('p','À réapprovisionner'));
         const today=new Intl.DateTimeFormat('sv-SE',{timeZone:home.zone}).format(new Date());
         if(kind==='asset'&&d.warranty&&d.warranty<today)card.append(node('p','Garantie expirée'));
@@ -160,7 +215,14 @@ export function install({node,action,field,form,render,read,write,report,file,at
           }));card.append(tools);
         }
         if(kind==='layout'){
-          card.append(planGraphic(r,rows));const objects=rows.filter(o=>o.kind==='furniture'&&o.data.layout===r.id);
+          const graphic=planGraphic(r,rows);card.append(graphic);
+          const parts=rows.filter(o=>o.kind==='furniture'&&o.data.layout===r.id);
+          for(const [index,rect] of [...graphic.querySelectorAll('rect')].entries()){
+            const room=rows.find(x=>x.kind==='room'&&x.id===parts[index]?.data.room);if(!room)continue;
+            rect.style.cursor='pointer';rect.onclick=()=>route({home,entry:room});
+          }
+          for(const room of rows.filter(x=>x.kind==='room'&&parts.some(o=>o.data.room===x.id)))card.append(action('Carnet · '+room.data.name,()=>route({home,entry:room})));
+          const objects=rows.filter(o=>o.kind==='furniture'&&o.data.layout===r.id);
           for(const message of overlaps(r,objects))card.append(node('p','Collision indicative · '+message));
           if(home.role!=='reader'){
             if(objects.length){const [label,which]=select('Élément du plan',objects.map(o=>[o.id,o.data.name]),objects[0].id);card.append(label);
@@ -188,8 +250,10 @@ export function install({node,action,field,form,render,read,write,report,file,at
             },'Confirmer');
           }));
         }
+        if(kind==='task'&&editable)card.append(action('Prendre en charge',async()=>{const actor=loggedIn()?queue.user:'Sur cet appareil';
+          await write(home,book.version,rows.map(x=>x.id===r.id?{...x,data:{...x.data,assignee:actor}}:x));render();}));
         if(kind==='task'){if(rows.some(e=>e.kind==='completion'&&e.data.task===r.id&&e.data.day===d.day))card.append(node('p','Tâche validée'));
-          else if(home.role!=='reader')card.append(action('Valider la réalisation',async()=>{await write(home,book.version,completeTask(rows,r,today));render();}));}
+          else if(home.role!=='reader')card.append(action('Valider la réalisation',async()=>{await write(home,book.version,completeTask(rows,r,today,loggedIn()?queue.user:'Sur cet appareil'));render();}));}
         if(home.role!=='reader' && kind!=='completion')card.append(action('Modifier',()=>editor(kind,r,book,home)));
         if(home.role!=='reader')card.append(action('Supprimer',async()=>{if(await confirmAction('Supprimer cette fiche ?')){const next=rows.filter(e=>e.id!==r.id);validateBook(next,catalog);await write(home,book.version,next);render();}}));results.append(card);
       }
@@ -204,6 +268,15 @@ export function install({node,action,field,form,render,read,write,report,file,at
     document.getElementById('settings').setAttribute('aria-pressed',String(settings));
     if(settings){
       pane.append(node('h1','Paramètres'));
+      const housing=node('article');housing.append(node('h2','Logement actif'));
+      const all=homes();if(all.length){
+        const [l,s]=select('Changer de logement',all.map((x,i)=>[String(i),x.name+(x.archived?' · archivé':'')]),String(all.indexOf(h)));
+        s.onchange=()=>{chooseHome(all[Number(s.value)]);pinned=null;render();};housing.append(l);
+      }
+      housing.append(action('Créer un logement',addHome));pane.append(housing);
+      const comfort=node('label','Lecture confort'),toggle=node('input');toggle.type='checkbox';toggle.checked=root.dataset.comfort==='true';
+      toggle.onchange=()=>{localStorage.setItem('pepshome.comfort',String(toggle.checked));theme();};comfort.prepend(toggle);pane.append(comfort);
+      if(!loggedIn())restorePanel(ui,pane);
       for(const [k,title,choices] of [['theme','Apparence',['Système','Clair','Sombre']],['accent','Couleur d’accent',['Lagune','Terre cuite','Encre']]]){
         const [l,s]=select(title,choices.map(v=>[v,v]),localStorage.getItem('pepshome.'+k)||choices[0]);
         s.onchange=()=>{localStorage.setItem('pepshome.'+k,s.value);theme();};pane.append(l);
@@ -220,7 +293,7 @@ export function install({node,action,field,form,render,read,write,report,file,at
         if(prefs.homeSummary){const summary=await request('/v1/suite/summary');
           privacy.append(node('p',summary.home?summary.home.tasksDue+' tâches dues · '+summary.home.warrantiesNear+' garanties à échéance sous 30 jours':'Résumé indisponible.'));}
       }
-      const c=node('article');c.append(node('h2','Mises à jour'),node('p','Version web · 0.4.0'));
+      const c=node('article');c.append(node('h2','Mises à jour'),node('p','Version web · 0.5.0'));
       const a=node('a','Consulter les versions de PepsHome');a.href='https://github.com/CorbetQ/PepsHome/releases';c.append(a);pane.append(c);return;
     }
     const hero=node('div');hero.className='hero';const text=node('div');
@@ -249,6 +322,7 @@ export function install({node,action,field,form,render,read,write,report,file,at
       pane.append(shortcuts);
     }
     try {const book=await read(h);if(seq!==generation)return;
+      if(area==='Accueil')desk(ui,h,book.records,pane);
       if(area==='Accueil'){const stats=node('div');stats.className='stats';for(const [kind,title] of [['room','Pièces'],['asset','Équipements'],['meter','Compteurs']]){
         const tile=node('div');tile.className='stat';tile.append(node('strong',book.records.filter(r=>r.kind===kind).length),node('span',title));stats.append(tile);}const month=new Intl.DateTimeFormat('sv-SE',{timeZone:h.zone}).format(new Date()).slice(0,7);
         const cost=confirmedCost(book.records,month);if(cost!==null){const tile=node('div');tile.className='stat';tile.append(node('strong',new Intl.NumberFormat('fr',{style:'currency',currency:'EUR'}).format(cost/100)),node('span','Facturation confirmée du mois'));stats.append(tile);}pane.append(stats);}

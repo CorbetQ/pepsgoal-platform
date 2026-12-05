@@ -105,6 +105,12 @@
         "label": "Photo du logement",
         "type": "ref:document",
         "required": false
+      },
+      {
+        "key": "energyEstimate",
+        "label": "Énergie mensuelle estimée (€)",
+        "type": "money",
+        "required": false
       }
     ]
   },
@@ -331,6 +337,36 @@
         "key": "attachment",
         "label": "Facture numérisée",
         "type": "ref:document",
+        "required": false
+      },
+      {
+        "key": "start",
+        "label": "Début de période",
+        "type": "date",
+        "required": false
+      },
+      {
+        "key": "end",
+        "label": "Fin de période",
+        "type": "date",
+        "required": false
+      },
+      {
+        "key": "quantity",
+        "label": "Quantité facturée (unité du compteur)",
+        "type": "decimal",
+        "required": false
+      },
+      {
+        "key": "rate",
+        "label": "Prix variable TTC par unité (€)",
+        "type": "decimal",
+        "required": false
+      },
+      {
+        "key": "fixed",
+        "label": "Part fixe facturée (€)",
+        "type": "money",
         "required": false
       }
     ]
@@ -621,6 +657,24 @@
         "label": "Échéance reportée",
         "type": "date",
         "required": false
+      },
+      {
+        "key": "assignee",
+        "label": "Responsable du foyer",
+        "type": "text",
+        "required": false
+      },
+      {
+        "key": "asset",
+        "label": "Équipement",
+        "type": "ref:asset",
+        "required": false
+      },
+      {
+        "key": "meter",
+        "label": "Compteur à contrôler",
+        "type": "ref:meter",
+        "required": false
       }
     ]
   },
@@ -652,6 +706,12 @@
         "label": "Date de réalisation",
         "type": "date",
         "required": true
+      },
+      {
+        "key": "actor",
+        "label": "Validée par",
+        "type": "text",
+        "required": false
       }
     ]
   },
@@ -711,6 +771,12 @@
         "key": "notes",
         "label": "Notes",
         "type": "long",
+        "required": false
+      },
+      {
+        "key": "room",
+        "label": "Pièce",
+        "type": "ref:room",
         "required": false
       }
     ]
@@ -844,6 +910,31 @@
         "label": "Notes",
         "type": "long",
         "required": false
+      },
+      {
+        "key": "stage",
+        "label": "Suivi du montant",
+        "type": "choice",
+        "required": false,
+        "options": [
+          "Prévu",
+          "Engagé",
+          "Payé"
+        ]
+      },
+      {
+        "key": "category",
+        "label": "Catégorie",
+        "type": "choice",
+        "required": false,
+        "options": [
+          "Transport",
+          "Nettoyage",
+          "Cartons",
+          "Double loyer",
+          "Dépôt de garantie",
+          "Autre"
+        ]
       }
     ]
   },
@@ -935,6 +1026,102 @@
           "90°",
           "180°",
           "270°"
+        ]
+      },
+      {
+        "key": "room",
+        "label": "Pièce du carnet",
+        "type": "ref:room",
+        "required": false
+      }
+    ]
+  },
+  "condition": {
+    "area": "Plus",
+    "label": "Comparatifs photo",
+    "singular": "Comparatif photo",
+    "fields": [
+      {
+        "key": "name",
+        "label": "Point à comparer",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "room",
+        "label": "Pièce",
+        "type": "ref:room",
+        "required": true
+      },
+      {
+        "key": "before",
+        "label": "Photo à l’entrée",
+        "type": "ref:document",
+        "required": false
+      },
+      {
+        "key": "after",
+        "label": "Photo à la sortie",
+        "type": "ref:document",
+        "required": false
+      },
+      {
+        "key": "notes",
+        "label": "Différences ou réserves",
+        "type": "long",
+        "required": false
+      }
+    ]
+  },
+  "handover": {
+    "area": "Plus",
+    "label": "Remises des clés",
+    "singular": "Remise des clés",
+    "fields": [
+      {
+        "key": "name",
+        "label": "Rendez-vous",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "day",
+        "label": "Jour",
+        "type": "date",
+        "required": true
+      },
+      {
+        "key": "keys",
+        "label": "Nombre de clés",
+        "type": "integer",
+        "required": false
+      },
+      {
+        "key": "badges",
+        "label": "Nombre de badges",
+        "type": "integer",
+        "required": false
+      },
+      {
+        "key": "reading",
+        "label": "Dernier relevé",
+        "type": "ref:reading",
+        "required": false
+      },
+      {
+        "key": "notes",
+        "label": "Réserves ou mention « Aucune »",
+        "type": "long",
+        "required": false
+      },
+      {
+        "key": "status",
+        "label": "Remise",
+        "type": "choice",
+        "required": false,
+        "options": [
+          "À préparer",
+          "Terminée"
         ]
       }
     ]

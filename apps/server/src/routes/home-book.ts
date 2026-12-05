@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { HomeBook,homeChanges } from '@pepsgoal/shared';
 import { sql } from '../db/client.js';
 import { me } from '../lib/guards.js';
-import { conflict, notFound } from '../lib/errors.js';
+import { conflict, forbidden, notFound } from '../lib/errors.js';
 
 const key=z.object({id:z.string().uuid()});
 const path='/v1/home/properties/:id/book';
@@ -35,6 +35,12 @@ export default async function bookRoutes(app:FastifyInstance) {
       if((current?.version ?? 0)!==version) {
         if(current?.identical && current.version===version+1) return {version:current.version,records};
         throw conflict('Le dossier a changé sur un autre appareil. Actualisez-le avant de réessayer.');
+      }
+      for(const row of records.filter(row=>row.kind==='completion')){
+        const prior=current?.records?.find((r:{id:string})=>r.id===row.id);
+        const actor=row.data.actor;
+        if(prior ? actor!==prior.data.actor : actor && actor!==me(req).id)
+          throw forbidden('L’auteur de la réalisation doit correspondre au compte connecté.');
       }
       const events=homeChanges(current?.records??[],records);
       const activity=[...(current?.activity??[]),...events].slice(-256);

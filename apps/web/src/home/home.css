@@ -177,3 +177,10 @@ meter::-moz-meter-bar { background:var(--accent); border-radius:3px; }
 :root[data-dark=true] { --danger:#ffb3ac; --on-danger:#491b29; }
 button.danger { color:var(--danger); }
 button.primary.danger { color:var(--on-danger); background:var(--danger); }
+:root[data-comfort=true] {font-size:120%;--edge:var(--ink);}
+:root[data-comfort=true] article {padding:1.4rem;margin-block:1.1rem;}
+:root[data-comfort=true] button {min-height:3rem;}
+.photo-pair {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:12px;}
+.photo-pair figure {margin:0;} .photo-pair img {width:100%;height:auto;}
+.photo-pair figcaption {font-weight:bold;margin:8px 0;}
+@media print {#insurance-print img {max-width:100%;max-height:62vh;object-fit:contain;}}
