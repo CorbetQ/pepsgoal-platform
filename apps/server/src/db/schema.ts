@@ -463,3 +463,15 @@ export const contentPurchases = pgTable('content_purchases', {
   sellerIdx: index('content_purchases_seller_idx').on(t.sellerId, t.createdAt),
   buyerIdx: index('content_purchases_buyer_idx').on(t.buyerId)
 }));
+
+export const homeProperties = pgTable('home_properties', {
+  ownerId: uuid('owner_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  id: uuid('id').notNull(),
+  name: text('name').notNull(),
+  zone: text('zone').notNull(),
+  contractEnd: date('contract_end'),
+  inspections: jsonb('inspections').notNull().default([]),
+  version: integer('version').notNull().default(1),
+  createdAt: ts('created_at').notNull().defaultNow(),
+  updatedAt: ts('updated_at').notNull().defaultNow(),
+}, t => ({ pk: primaryKey({ columns: [t.ownerId, t.id] }) }));

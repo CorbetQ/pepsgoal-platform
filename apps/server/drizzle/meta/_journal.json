@@ -85,6 +85,13 @@
       "when": 1794002010002,
       "tag": "0011_creator_market",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796428800000,
+      "tag": "0012_home_properties",
+      "breakpoints": true
     }
   ]
 }

@@ -90,6 +90,11 @@ rmSync(dist, { recursive: true, force: true });
 mkdirSync(path.join(dist, 'fonts'), { recursive: true });
 for (const f of fonts) copyFileSync(f.file, path.join(dist, 'fonts', f.name));
 writeFileSync(path.join(dist, 'index.html'), page({ platform: 'web', fonts, fontUrl: f => `/fonts/${f.name}` }));
+const homeDist = path.join(dist, 'home');
+cpSync(path.join(here, 'src/home'), homeDist, { recursive: true });
+if (process.env.HOME_ENABLED === 'true') {
+  writeFileSync(path.join(homeDist, 'config.js'), 'export const apiOrigin = ' + JSON.stringify(API) + ';\n');
+}
 copyFileSync(path.join(here, 'public/.htaccess'), path.join(dist, '.htaccess'));
 copyFileSync(path.join(here, 'public/sw.js'), path.join(dist, 'sw.js'));   // notifications push
 if (emojiKeys.length) cpSync(EMOJI_DIR, path.join(dist, 'emoji'), { recursive: true, filter: f => !f.endsWith('index.json') });

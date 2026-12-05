@@ -9,6 +9,7 @@ import fastifyStatic from '@fastify/static';
 import { ZodError } from 'zod';
 import { corsOrigins, env } from './env.js';
 import { HttpError } from './lib/errors.js';
+import homeRoutes from './routes/home.js';
 import authRoutes from './routes/auth.js';
 import meRoutes from './routes/me.js';
 import syncRoutes from './routes/sync.js';
@@ -57,6 +58,7 @@ export async function buildApp() {
     return reply.status(500).send({ error: 'server', message: 'Erreur interne, réessaie plus tard.' });
   });
 
+  if (env.HOME_ENABLED) await app.register(homeRoutes);
   for (const routes of [authRoutes, meRoutes, syncRoutes, friendRoutes, feedRoutes, storyRoutes, messageRoutes, groupRoutes, pushRoutes, weatherRoutes, challengeRoutes, leagueRoutes, contentRoutes, creatorRoutes, e2eRoutes, miscRoutes, adminRoutes]) {
     await app.register(routes);
   }
