@@ -9,6 +9,8 @@ import fastifyStatic from '@fastify/static';
 import { ZodError } from 'zod';
 import { corsOrigins, env } from './env.js';
 import { HttpError } from './lib/errors.js';
+import pepsidRoutes from './routes/pepsid.js';
+import homeSession from './routes/home-session.js';
 import homeRoutes from './routes/home.js';
 import authRoutes from './routes/auth.js';
 import meRoutes from './routes/me.js';
@@ -31,11 +33,11 @@ import { ATT_SUBDIR } from './lib/files.js';
 import { recordResponse } from './lib/metrics.js';
 
 export async function buildApp() {
-  const app = Fastify({ logger: { level: env.NODE_ENV === 'production' ? 'info' : 'debug', redact: ['req.headers.authorization'] }, trustProxy: true });
+  const app = Fastify({ logger: { serializers:{req:(req)=>({method:req.method,url:req.url?.split('?')[0],hostname:req.hostname,remoteAddress:req.ip})}, level: env.NODE_ENV === 'production' ? 'info' : 'debug', redact: ['req.headers.authorization','req.headers.cookie','res.headers.set-cookie'] }, trustProxy: true });
 
   await app.register(helmet, { crossOriginResourcePolicy: { policy: 'cross-origin' } });
   // Les applications mobiles n'envoient pas d'en-tête Origin : seules les origines web sont filtrées
-  await app.register(cors, { origin: (origin, cb) => cb(null, !origin || corsOrigins.includes(origin)), credentials: false });
+  await app.register(cors, { origin: (origin, cb) => cb(null, !origin || corsOrigins.includes(origin)), credentials: env.HOME_ENABLED });
   await app.register(rateLimit, { max: 300, timeWindow: '1 minute' });
   await app.register(multipart, { limits: { fileSize: 10 * 1024 * 1024, files: 1 } });
   const mediaDir = path.resolve(env.MEDIA_DIR);
@@ -58,7 +60,7 @@ export async function buildApp() {
     return reply.status(500).send({ error: 'server', message: 'Erreur interne, réessaie plus tard.' });
   });
 
-  if (env.HOME_ENABLED) await app.register(homeRoutes);
+  if (env.HOME_ENABLED) { await app.register(pepsidRoutes); await app.register(homeSession); await app.register(homeRoutes); }
   for (const routes of [authRoutes, meRoutes, syncRoutes, friendRoutes, feedRoutes, storyRoutes, messageRoutes, groupRoutes, pushRoutes, weatherRoutes, challengeRoutes, leagueRoutes, contentRoutes, creatorRoutes, e2eRoutes, miscRoutes, adminRoutes]) {
     await app.register(routes);
   }

@@ -1,0 +1,942 @@
+{
+  "profile": {
+    "area": "Accueil",
+    "label": "Fiche du logement",
+    "singular": "Fiche du logement",
+    "fields": [
+      {
+        "key": "name",
+        "label": "Désignation",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "surface",
+        "label": "Surface (m²)",
+        "type": "decimal",
+        "required": false
+      },
+      {
+        "key": "floor",
+        "label": "Étage",
+        "type": "text",
+        "required": false
+      },
+      {
+        "key": "year",
+        "label": "Année de construction",
+        "type": "integer",
+        "required": false
+      },
+      {
+        "key": "dpe",
+        "label": "Classe DPE",
+        "type": "choice",
+        "required": false,
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E",
+          "F",
+          "G"
+        ]
+      },
+      {
+        "key": "heating",
+        "label": "Chauffage",
+        "type": "text",
+        "required": false
+      },
+      {
+        "key": "tenure",
+        "label": "Occupation",
+        "type": "choice",
+        "required": false,
+        "options": [
+          "Locataire",
+          "Propriétaire",
+          "Hébergé"
+        ]
+      },
+      {
+        "key": "landlord",
+        "label": "Bailleur",
+        "type": "text",
+        "required": false
+      },
+      {
+        "key": "arrival",
+        "label": "Entrée dans les lieux",
+        "type": "date",
+        "required": false
+      },
+      {
+        "key": "departure",
+        "label": "Sortie des lieux",
+        "type": "date",
+        "required": false
+      },
+      {
+        "key": "rent",
+        "label": "Loyer mensuel (€)",
+        "type": "money",
+        "required": false
+      },
+      {
+        "key": "charges",
+        "label": "Charges mensuelles (€)",
+        "type": "money",
+        "required": false
+      },
+      {
+        "key": "status",
+        "label": "Statut",
+        "type": "choice",
+        "required": false,
+        "options": [
+          "En cours",
+          "Archivé"
+        ]
+      },
+      {
+        "key": "photo",
+        "label": "Photo du logement",
+        "type": "ref:document",
+        "required": false
+      }
+    ]
+  },
+  "room": {
+    "area": "Accueil",
+    "label": "Pièces",
+    "singular": "Pièce",
+    "fields": [
+      {
+        "key": "name",
+        "label": "Nom de la pièce",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "surface",
+        "label": "Surface (m²)",
+        "type": "decimal",
+        "required": false
+      }
+    ]
+  },
+  "meter": {
+    "area": "Énergie",
+    "label": "Compteurs",
+    "singular": "Compteur",
+    "fields": [
+      {
+        "key": "name",
+        "label": "Nom du compteur",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "unit",
+        "label": "Énergie et unité",
+        "type": "choice",
+        "required": true,
+        "options": [
+          "Électricité · kWh",
+          "Gaz · m³",
+          "Gaz · kWh",
+          "Eau · m³"
+        ]
+      },
+      {
+        "key": "serial",
+        "label": "Numéro du compteur",
+        "type": "text",
+        "required": false
+      },
+      {
+        "key": "factor",
+        "label": "Coefficient gaz (kWh/m³)",
+        "type": "decimal",
+        "required": false
+      },
+      {
+        "key": "source",
+        "label": "Source du coefficient",
+        "type": "text",
+        "required": false
+      },
+      {
+        "key": "alertRate",
+        "label": "Seuil d’alerte par jour (unité du compteur)",
+        "type": "decimal",
+        "required": false
+      }
+    ]
+  },
+  "reading": {
+    "area": "Énergie",
+    "label": "Relevés",
+    "singular": "Relevé",
+    "fields": [
+      {
+        "key": "meter",
+        "label": "Compteur",
+        "type": "ref:meter",
+        "required": true
+      },
+      {
+        "key": "day",
+        "label": "Date du relevé",
+        "type": "date",
+        "required": true
+      },
+      {
+        "key": "time",
+        "label": "Heure locale",
+        "type": "time",
+        "required": true
+      },
+      {
+        "key": "value",
+        "label": "Index cumulé",
+        "type": "decimal",
+        "required": true
+      },
+      {
+        "key": "change",
+        "label": "Mise en service",
+        "type": "choice",
+        "required": false,
+        "options": [
+          "Relevé courant",
+          "Remplacement du compteur"
+        ]
+      },
+      {
+        "key": "move",
+        "label": "Déménagement",
+        "type": "choice",
+        "required": false,
+        "options": [
+          "Entrée",
+          "Sortie"
+        ]
+      }
+    ]
+  },
+  "tariff": {
+    "area": "Énergie",
+    "label": "Tarifs",
+    "singular": "Tarif",
+    "fields": [
+      {
+        "key": "name",
+        "label": "Nom du tarif",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "meter",
+        "label": "Compteur",
+        "type": "ref:meter",
+        "required": true
+      },
+      {
+        "key": "day",
+        "label": "Début de validité",
+        "type": "date",
+        "required": true
+      },
+      {
+        "key": "price",
+        "label": "Prix TTC par unité (€)",
+        "type": "decimal",
+        "required": true
+      },
+      {
+        "key": "subscription",
+        "label": "Abonnement mensuel TTC (€)",
+        "type": "money",
+        "required": false
+      },
+      {
+        "key": "peak",
+        "label": "Heures pleines (€/kWh)",
+        "type": "decimal",
+        "required": false
+      },
+      {
+        "key": "offpeak",
+        "label": "Heures creuses (€/kWh)",
+        "type": "decimal",
+        "required": false
+      }
+    ]
+  },
+  "bill": {
+    "area": "Énergie",
+    "label": "Factures et mensualités",
+    "singular": "Échéance",
+    "fields": [
+      {
+        "key": "name",
+        "label": "Référence",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "meter",
+        "label": "Compteur",
+        "type": "ref:meter",
+        "required": false
+      },
+      {
+        "key": "day",
+        "label": "Date",
+        "type": "date",
+        "required": true
+      },
+      {
+        "key": "type",
+        "label": "Nature",
+        "type": "choice",
+        "required": true,
+        "options": [
+          "Facture",
+          "Mensualité",
+          "Régularisation à payer",
+          "Régularisation remboursée"
+        ]
+      },
+      {
+        "key": "amount",
+        "label": "Montant TTC (€)",
+        "type": "money",
+        "required": true
+      },
+      {
+        "key": "status",
+        "label": "Statut",
+        "type": "choice",
+        "required": true,
+        "options": [
+          "Prévue",
+          "Confirmée"
+        ]
+      },
+      {
+        "key": "attachment",
+        "label": "Facture numérisée",
+        "type": "ref:document",
+        "required": false
+      }
+    ]
+  },
+  "asset": {
+    "area": "Inventaire",
+    "label": "Équipements",
+    "singular": "Équipement",
+    "fields": [
+      {
+        "key": "name",
+        "label": "Nom de l’équipement",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "room",
+        "label": "Pièce",
+        "type": "ref:room",
+        "required": false
+      },
+      {
+        "key": "category",
+        "label": "Catégorie",
+        "type": "text",
+        "required": false
+      },
+      {
+        "key": "brand",
+        "label": "Marque",
+        "type": "text",
+        "required": false
+      },
+      {
+        "key": "model",
+        "label": "Modèle",
+        "type": "text",
+        "required": false
+      },
+      {
+        "key": "serial",
+        "label": "Numéro de série",
+        "type": "text",
+        "required": false
+      },
+      {
+        "key": "purchase",
+        "label": "Date d’achat",
+        "type": "date",
+        "required": false
+      },
+      {
+        "key": "amount",
+        "label": "Prix d’achat (€)",
+        "type": "money",
+        "required": false
+      },
+      {
+        "key": "state",
+        "label": "État",
+        "type": "choice",
+        "required": false,
+        "options": [
+          "Neuf",
+          "Bon état",
+          "À réparer",
+          "Sorti"
+        ]
+      },
+      {
+        "key": "warranty",
+        "label": "Fin de garantie",
+        "type": "date",
+        "required": false
+      },
+      {
+        "key": "replacement",
+        "label": "Valeur de remplacement estimée (€)",
+        "type": "money",
+        "required": false
+      },
+      {
+        "key": "consumption",
+        "label": "Consommation estimée (kWh/an)",
+        "type": "decimal",
+        "required": false
+      },
+      {
+        "key": "notes",
+        "label": "Notes",
+        "type": "long",
+        "required": false
+      },
+      {
+        "key": "depreciation",
+        "label": "Vétusté estimée (%)",
+        "type": "decimal",
+        "required": false
+      },
+      {
+        "key": "valuation",
+        "label": "Justification de l’estimation",
+        "type": "long",
+        "required": false
+      },
+      {
+        "key": "invoice",
+        "label": "Facture",
+        "type": "ref:document",
+        "required": false
+      },
+      {
+        "key": "manual",
+        "label": "Notice",
+        "type": "ref:document",
+        "required": false
+      },
+      {
+        "key": "photo",
+        "label": "Photo",
+        "type": "ref:document",
+        "required": false
+      }
+    ]
+  },
+  "supply": {
+    "area": "Inventaire",
+    "label": "Consommables ménagers",
+    "singular": "Consommable",
+    "fields": [
+      {
+        "key": "name",
+        "label": "Nom du consommable",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "stock",
+        "label": "Quantité disponible",
+        "type": "integer",
+        "required": true
+      },
+      {
+        "key": "threshold",
+        "label": "Seuil de réapprovisionnement",
+        "type": "integer",
+        "required": true
+      },
+      {
+        "key": "unit",
+        "label": "Unité",
+        "type": "text",
+        "required": true
+      }
+    ]
+  },
+  "repair": {
+    "area": "Entretien",
+    "label": "Réparations",
+    "singular": "Intervention",
+    "fields": [
+      {
+        "key": "name",
+        "label": "Objet de la demande",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "asset",
+        "label": "Équipement",
+        "type": "ref:asset",
+        "required": false
+      },
+      {
+        "key": "day",
+        "label": "Date de la demande",
+        "type": "date",
+        "required": true
+      },
+      {
+        "key": "status",
+        "label": "Statut",
+        "type": "choice",
+        "required": true,
+        "options": [
+          "À déclarer",
+          "Signalée",
+          "Planifiée",
+          "Résolue"
+        ]
+      },
+      {
+        "key": "provider",
+        "label": "Prestataire",
+        "type": "text",
+        "required": false
+      },
+      {
+        "key": "cost",
+        "label": "Coût (€)",
+        "type": "money",
+        "required": false
+      },
+      {
+        "key": "notes",
+        "label": "Compte rendu",
+        "type": "long",
+        "required": false
+      },
+      {
+        "key": "document",
+        "label": "Pièce jointe",
+        "type": "ref:document",
+        "required": false
+      }
+    ]
+  },
+  "task": {
+    "area": "Entretien",
+    "label": "Tâches",
+    "singular": "Tâche",
+    "fields": [
+      {
+        "key": "name",
+        "label": "Tâche à effectuer",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "day",
+        "label": "Échéance",
+        "type": "date",
+        "required": true
+      },
+      {
+        "key": "cadence",
+        "label": "Récurrence",
+        "type": "choice",
+        "required": true,
+        "options": [
+          "Une fois",
+          "Chaque semaine",
+          "Chaque mois",
+          "Chaque année"
+        ]
+      },
+      {
+        "key": "type",
+        "label": "Intervention",
+        "type": "choice",
+        "required": true,
+        "options": [
+          "Entretien courant",
+          "Professionnel"
+        ]
+      },
+      {
+        "key": "provider",
+        "label": "Prestataire",
+        "type": "text",
+        "required": false
+      },
+      {
+        "key": "cost",
+        "label": "Coût (€)",
+        "type": "money",
+        "required": false
+      },
+      {
+        "key": "notes",
+        "label": "Consignes",
+        "type": "long",
+        "required": false
+      },
+      {
+        "key": "remind",
+        "label": "Rappel Android",
+        "type": "choice",
+        "required": false,
+        "options": [
+          "Sans rappel",
+          "Le jour même",
+          "La veille"
+        ]
+      },
+      {
+        "key": "postponed",
+        "label": "Échéance reportée",
+        "type": "date",
+        "required": false
+      }
+    ]
+  },
+  "completion": {
+    "area": "Entretien",
+    "label": "Historique",
+    "singular": "Validation",
+    "fields": [
+      {
+        "key": "name",
+        "label": "Tâche réalisée",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "task",
+        "label": "Tâche",
+        "type": "ref:task",
+        "required": true
+      },
+      {
+        "key": "day",
+        "label": "Échéance réalisée",
+        "type": "date",
+        "required": true
+      },
+      {
+        "key": "done",
+        "label": "Date de réalisation",
+        "type": "date",
+        "required": true
+      }
+    ]
+  },
+  "document": {
+    "area": "Plus",
+    "label": "Documents",
+    "singular": "Document",
+    "fields": [
+      {
+        "key": "name",
+        "label": "Titre",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "category",
+        "label": "Classement",
+        "type": "choice",
+        "required": true,
+        "options": [
+          "Bail",
+          "État des lieux",
+          "Quittance",
+          "Assurance",
+          "Contrat",
+          "Facture",
+          "Notice",
+          "Garantie",
+          "Autre"
+        ]
+      },
+      {
+        "key": "asset",
+        "label": "Équipement",
+        "type": "ref:asset",
+        "required": false
+      },
+      {
+        "key": "tags",
+        "label": "Mots-clés",
+        "type": "text",
+        "required": false
+      },
+      {
+        "key": "revision",
+        "label": "Version",
+        "type": "integer",
+        "required": false
+      },
+      {
+        "key": "day",
+        "label": "Échéance",
+        "type": "date",
+        "required": false
+      },
+      {
+        "key": "notes",
+        "label": "Notes",
+        "type": "long",
+        "required": false
+      }
+    ]
+  },
+  "check": {
+    "area": "Plus",
+    "label": "Checklist de déménagement",
+    "singular": "Étape",
+    "fields": [
+      {
+        "key": "name",
+        "label": "Action",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "phase",
+        "label": "Phase",
+        "type": "choice",
+        "required": true,
+        "options": [
+          "Avant",
+          "Pendant",
+          "Après"
+        ]
+      },
+      {
+        "key": "day",
+        "label": "Date prévue",
+        "type": "date",
+        "required": false
+      },
+      {
+        "key": "status",
+        "label": "Avancement",
+        "type": "choice",
+        "required": true,
+        "options": [
+          "À faire",
+          "En cours",
+          "Terminée"
+        ]
+      },
+      {
+        "key": "attachment",
+        "label": "Photo ou justificatif",
+        "type": "ref:document",
+        "required": false
+      }
+    ]
+  },
+  "box": {
+    "area": "Plus",
+    "label": "Cartons",
+    "singular": "Carton",
+    "fields": [
+      {
+        "key": "name",
+        "label": "Numéro ou nom du carton",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "room",
+        "label": "Pièce de destination",
+        "type": "text",
+        "required": false
+      },
+      {
+        "key": "content",
+        "label": "Contenu",
+        "type": "long",
+        "required": true
+      },
+      {
+        "key": "status",
+        "label": "Statut",
+        "type": "choice",
+        "required": true,
+        "options": [
+          "À préparer",
+          "Fermé",
+          "Livré",
+          "Déballé"
+        ]
+      },
+      {
+        "key": "destination",
+        "label": "Pièce de destination du logement",
+        "type": "ref:room",
+        "required": false
+      }
+    ]
+  },
+  "moveCost": {
+    "area": "Plus",
+    "label": "Devis et achats",
+    "singular": "Dépense",
+    "fields": [
+      {
+        "key": "name",
+        "label": "Libellé",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "type",
+        "label": "Nature",
+        "type": "choice",
+        "required": true,
+        "options": [
+          "Devis",
+          "Achat",
+          "Transfert de contrat"
+        ]
+      },
+      {
+        "key": "day",
+        "label": "Date",
+        "type": "date",
+        "required": false
+      },
+      {
+        "key": "amount",
+        "label": "Montant (€)",
+        "type": "money",
+        "required": false
+      },
+      {
+        "key": "notes",
+        "label": "Notes",
+        "type": "long",
+        "required": false
+      }
+    ]
+  },
+  "layout": {
+    "area": "Plus",
+    "label": "Plans et variantes",
+    "singular": "Plan",
+    "fields": [
+      {
+        "key": "name",
+        "label": "Nom de la variante",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "width",
+        "label": "Largeur intérieure (m)",
+        "type": "decimal",
+        "required": true
+      },
+      {
+        "key": "depth",
+        "label": "Profondeur intérieure (m)",
+        "type": "decimal",
+        "required": true
+      }
+    ]
+  },
+  "furniture": {
+    "area": "Plus",
+    "label": "Éléments du plan",
+    "singular": "Élément",
+    "fields": [
+      {
+        "key": "name",
+        "label": "Nom de l’élément",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "layout",
+        "label": "Variante",
+        "type": "ref:layout",
+        "required": true
+      },
+      {
+        "key": "type",
+        "label": "Type",
+        "type": "choice",
+        "required": true,
+        "options": [
+          "Meuble",
+          "Mur",
+          "Porte",
+          "Fenêtre"
+        ]
+      },
+      {
+        "key": "x",
+        "label": "Position horizontale (m)",
+        "type": "decimal",
+        "required": true
+      },
+      {
+        "key": "y",
+        "label": "Position verticale (m)",
+        "type": "decimal",
+        "required": true
+      },
+      {
+        "key": "width",
+        "label": "Largeur (m)",
+        "type": "decimal",
+        "required": true
+      },
+      {
+        "key": "depth",
+        "label": "Profondeur (m)",
+        "type": "decimal",
+        "required": true
+      },
+      {
+        "key": "angle",
+        "label": "Rotation",
+        "type": "choice",
+        "required": true,
+        "options": [
+          "0°",
+          "90°",
+          "180°",
+          "270°"
+        ]
+      }
+    ]
+  }
+}

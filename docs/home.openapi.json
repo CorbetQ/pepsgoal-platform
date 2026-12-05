@@ -1,0 +1,793 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "PepsHome, PepsID et Peps Suite",
+    "version": "0.2.0"
+  },
+  "servers": [
+    {
+      "url": "/v1"
+    }
+  ],
+  "security": [
+    {
+      "bearer": []
+    },
+    {
+      "session": []
+    }
+  ],
+  "paths": {
+    "/home/status": {
+      "get": {
+        "responses": {
+          "2XX": {
+            "description": "Opération traitée"
+          },
+          "4XX": {
+            "description": "Requête refusée ou conflit de révision"
+          }
+        },
+        "security": []
+      }
+    },
+    "/home/me": {
+      "get": {
+        "responses": {
+          "2XX": {
+            "description": "Opération traitée"
+          },
+          "4XX": {
+            "description": "Requête refusée ou conflit de révision"
+          }
+        }
+      }
+    },
+    "/home/session/login": {
+      "post": {
+        "responses": {
+          "2XX": {
+            "description": "Opération traitée"
+          },
+          "4XX": {
+            "description": "Requête refusée ou conflit de révision"
+          }
+        },
+        "security": []
+      }
+    },
+    "/home/session/refresh": {
+      "post": {
+        "responses": {
+          "2XX": {
+            "description": "Opération traitée"
+          },
+          "4XX": {
+            "description": "Requête refusée ou conflit de révision"
+          }
+        },
+        "security": []
+      }
+    },
+    "/home/session/logout": {
+      "post": {
+        "responses": {
+          "2XX": {
+            "description": "Opération traitée"
+          },
+          "4XX": {
+            "description": "Requête refusée ou conflit de révision"
+          }
+        },
+        "security": []
+      }
+    },
+    "/home/properties": {
+      "get": {
+        "responses": {
+          "2XX": {
+            "description": "Opération traitée"
+          },
+          "4XX": {
+            "description": "Requête refusée ou conflit de révision"
+          }
+        },
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/home/properties/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "responses": {
+          "2XX": {
+            "description": "Opération traitée"
+          },
+          "4XX": {
+            "description": "Requête refusée ou conflit de révision"
+          }
+        }
+      },
+      "put": {
+        "responses": {
+          "2XX": {
+            "description": "Opération traitée"
+          },
+          "4XX": {
+            "description": "Requête refusée ou conflit de révision"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PropertyWrite"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "responses": {
+          "2XX": {
+            "description": "Opération traitée"
+          },
+          "4XX": {
+            "description": "Requête refusée ou conflit de révision"
+          }
+        },
+        "parameters": [
+          {
+            "name": "version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        ]
+      }
+    },
+    "/home/properties/{id}/book": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "responses": {
+          "2XX": {
+            "description": "Opération traitée"
+          },
+          "4XX": {
+            "description": "Requête refusée ou conflit de révision"
+          }
+        }
+      },
+      "put": {
+        "responses": {
+          "2XX": {
+            "description": "Opération traitée"
+          },
+          "4XX": {
+            "description": "Requête refusée ou conflit de révision"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookWrite"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/home/properties/{id}/book/history": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "responses": {
+          "2XX": {
+            "description": "Opération traitée"
+          },
+          "4XX": {
+            "description": "Requête refusée ou conflit de révision"
+          }
+        }
+      }
+    },
+    "/home/properties/{id}/documents/{doc}/file": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "doc",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "responses": {
+          "2XX": {
+            "description": "Opération traitée"
+          },
+          "4XX": {
+            "description": "Requête refusée ou conflit de révision"
+          }
+        }
+      },
+      "put": {
+        "responses": {
+          "2XX": {
+            "description": "Opération traitée"
+          },
+          "4XX": {
+            "description": "Requête refusée ou conflit de révision"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FileWrite"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/home/shares": {
+      "get": {
+        "responses": {
+          "2XX": {
+            "description": "Opération traitée"
+          },
+          "4XX": {
+            "description": "Requête refusée ou conflit de révision"
+          }
+        }
+      }
+    },
+    "/home/shares/{share}/accept": {
+      "parameters": [
+        {
+          "name": "share",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "responses": {
+          "2XX": {
+            "description": "Opération traitée"
+          },
+          "4XX": {
+            "description": "Requête refusée ou conflit de révision"
+          }
+        }
+      }
+    },
+    "/home/shares/{share}": {
+      "parameters": [
+        {
+          "name": "share",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "delete": {
+        "responses": {
+          "2XX": {
+            "description": "Opération traitée"
+          },
+          "4XX": {
+            "description": "Requête refusée ou conflit de révision"
+          }
+        }
+      }
+    },
+    "/home/properties/{id}/members": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "responses": {
+          "2XX": {
+            "description": "Opération traitée"
+          },
+          "4XX": {
+            "description": "Requête refusée ou conflit de révision"
+          }
+        }
+      },
+      "post": {
+        "responses": {
+          "2XX": {
+            "description": "Opération traitée"
+          },
+          "4XX": {
+            "description": "Requête refusée ou conflit de révision"
+          }
+        }
+      }
+    },
+    "/home/goals": {
+      "get": {
+        "responses": {
+          "2XX": {
+            "description": "Opération traitée"
+          },
+          "4XX": {
+            "description": "Requête refusée ou conflit de révision"
+          }
+        }
+      }
+    },
+    "/home/properties/{id}/task-links/{task}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "task",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "responses": {
+          "2XX": {
+            "description": "Opération traitée"
+          },
+          "4XX": {
+            "description": "Requête refusée ou conflit de révision"
+          }
+        }
+      },
+      "put": {
+        "responses": {
+          "2XX": {
+            "description": "Opération traitée"
+          },
+          "4XX": {
+            "description": "Requête refusée ou conflit de révision"
+          }
+        }
+      }
+    },
+    "/home/properties/{id}/connections": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "responses": {
+          "2XX": {
+            "description": "Opération traitée"
+          },
+          "4XX": {
+            "description": "Requête refusée ou conflit de révision"
+          }
+        }
+      },
+      "put": {
+        "responses": {
+          "2XX": {
+            "description": "Opération traitée"
+          },
+          "4XX": {
+            "description": "Requête refusée ou conflit de révision"
+          }
+        }
+      }
+    },
+    "/home/properties/{id}/connections/read": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "responses": {
+          "2XX": {
+            "description": "Opération traitée"
+          },
+          "4XX": {
+            "description": "Requête refusée ou conflit de révision"
+          }
+        }
+      }
+    },
+    "/home/erase": {
+      "post": {
+        "responses": {
+          "2XX": {
+            "description": "Opération traitée"
+          },
+          "4XX": {
+            "description": "Requête refusée ou conflit de révision"
+          }
+        }
+      }
+    },
+    "/suite/apps": {
+      "get": {
+        "responses": {
+          "2XX": {
+            "description": "Opération traitée"
+          },
+          "4XX": {
+            "description": "Requête refusée ou conflit de révision"
+          }
+        }
+      }
+    },
+    "/suite/summary": {
+      "get": {
+        "responses": {
+          "2XX": {
+            "description": "Opération traitée"
+          },
+          "4XX": {
+            "description": "Requête refusée ou conflit de révision"
+          }
+        }
+      }
+    },
+    "/suite/preferences": {
+      "get": {
+        "responses": {
+          "2XX": {
+            "description": "Opération traitée"
+          },
+          "4XX": {
+            "description": "Requête refusée ou conflit de révision"
+          }
+        }
+      },
+      "put": {
+        "responses": {
+          "2XX": {
+            "description": "Opération traitée"
+          },
+          "4XX": {
+            "description": "Requête refusée ou conflit de révision"
+          }
+        }
+      }
+    },
+    "/suite/sessions": {
+      "get": {
+        "responses": {
+          "2XX": {
+            "description": "Opération traitée"
+          },
+          "4XX": {
+            "description": "Requête refusée ou conflit de révision"
+          }
+        }
+      }
+    },
+    "/suite/sessions/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "delete": {
+        "responses": {
+          "2XX": {
+            "description": "Opération traitée"
+          },
+          "4XX": {
+            "description": "Requête refusée ou conflit de révision"
+          }
+        }
+      }
+    },
+    "/suite/sessions/revoke-all": {
+      "post": {
+        "responses": {
+          "2XX": {
+            "description": "Opération traitée"
+          },
+          "4XX": {
+            "description": "Requête refusée ou conflit de révision"
+          }
+        }
+      }
+    },
+    "/pepsid/authorize": {
+      "get": {
+        "responses": {
+          "2XX": {
+            "description": "Opération traitée"
+          },
+          "4XX": {
+            "description": "Requête refusée ou conflit de révision"
+          }
+        },
+        "security": []
+      }
+    },
+    "/pepsid/callback": {
+      "get": {
+        "responses": {
+          "2XX": {
+            "description": "Opération traitée"
+          },
+          "4XX": {
+            "description": "Requête refusée ou conflit de révision"
+          }
+        },
+        "security": []
+      }
+    },
+    "/pepsid/mobile/start": {
+      "post": {
+        "responses": {
+          "2XX": {
+            "description": "Opération traitée"
+          },
+          "4XX": {
+            "description": "Requête refusée ou conflit de révision"
+          }
+        },
+        "security": []
+      }
+    },
+    "/pepsid/mobile/exchange": {
+      "post": {
+        "responses": {
+          "2XX": {
+            "description": "Opération traitée"
+          },
+          "4XX": {
+            "description": "Requête refusée ou conflit de révision"
+          }
+        },
+        "security": []
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "type": "http",
+        "scheme": "bearer"
+      },
+      "session": {
+        "type": "apiKey",
+        "name": "ph_access",
+        "in": "cookie"
+      }
+    },
+    "schemas": {
+      "Inspection": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "note"
+        ],
+        "additionalProperties": false
+      },
+      "Entry": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 2000
+            }
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "PropertyWrite": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "zone": {
+            "type": "string"
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "contractEnd": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "inspections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Inspection"
+            },
+            "maxItems": 250
+          }
+        },
+        "required": [
+          "version",
+          "name",
+          "zone",
+          "contractEnd",
+          "inspections"
+        ],
+        "additionalProperties": false
+      },
+      "BookWrite": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "records": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Entry"
+            },
+            "maxItems": 1200
+          }
+        },
+        "required": [
+          "version",
+          "records"
+        ],
+        "additionalProperties": false
+      },
+      "FileWrite": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "content": {
+            "type": "string",
+            "contentEncoding": "base64",
+            "maxLength": 5592408
+          }
+        },
+        "required": [
+          "version",
+          "content"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

@@ -82,6 +82,9 @@ export default async function meRoutes(app: FastifyInstance) {
     const checkins = await sql<Row[]>`select * from checkins where user_id = ${id} and deleted_at is null`;
     const posts = await sql<Row[]>`select id, text, visibility, created_at from posts where author_id = ${id} and deleted_at is null`;
     const messages = await sql<Row[]>`select sender_id, recipient_id, text, e2e, created_at from messages where sender_id = ${id} or recipient_id = ${id}`;
-    return { exportedAt: new Date().toISOString(), profile: u, goals: goals.map(toGoal), checkins: checkins.map(toCheckin), posts, messages };
+    const home=env.HOME_ENABLED?await sql`select p.id,p.name,p.zone,p.contract_end::text as "contractEnd",p.inspections,
+      coalesce(b.records,'[]') as records from home_properties p left join home_books b
+      on (p.owner_id,p.id)=(b.owner_id,b.property_id) where p.owner_id=${id}`:undefined;
+    return { ...(home && {home}), exportedAt: new Date().toISOString(), profile: u, goals: goals.map(toGoal), checkins: checkins.map(toCheckin), posts, messages };
   });
 }
