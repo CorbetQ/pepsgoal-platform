@@ -20,10 +20,28 @@ export function install({node,action,field,form,render,read,write,report,file,at
     for(const [id,title] of values){const o=node('option',title);o.value=id;s.append(o);} s.value=value;l.append(s);return [l,s];
   }
   const nav=document.getElementById('areas');
+  function symbol(index) {
+    const svg=document.createElementNS(svgNS,'svg');
+    svg.setAttribute('viewBox','0 0 24 24');
+    svg.setAttribute('aria-hidden','true');
+    const path=document.createElementNS(svgNS,'path');
+    path.setAttribute('d',paths[index]);
+    svg.append(path);
+    return svg;
+  }
+  function navigate(index, section) {
+    settings=false;
+    area=labels[index];
+    if(section) active[area]=section;
+    search='';
+    render();
+    document.getElementById('detail').focus({preventScroll:true});
+    window.scrollTo(0,0);
+  }
   for(const [i,t] of labels.entries()){
-    const btn=action(t,()=>{settings=false;area=t;search='';render();});
-    const svg=document.createElementNS(svgNS,'svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
-    const p=document.createElementNS(svgNS,'path');p.setAttribute('d',paths[i]);p.setAttribute('stroke','currentColor');p.setAttribute('stroke-width','1.65');p.setAttribute('stroke-linejoin','round');p.setAttribute('fill','none');svg.append(p);btn.prepend(svg);nav.append(btn);
+    const btn=action(t,()=>navigate(i));
+    btn.prepend(symbol(i));
+    nav.append(btn);
   }
   document.getElementById('settings').onclick=()=>{settings=!settings;render();};
   function exportFile(name,type,content){const a=node('a'),url=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);}
@@ -179,6 +197,8 @@ export function install({node,action,field,form,render,read,write,report,file,at
   }
   return async function draw(pane,h,showVisits){
     const seq=++generation;
+    pane.dataset.area=String(labels.indexOf(area));
+    pane.classList.toggle('preferences',settings);
     for(const [i,b] of [...nav.children].entries()) {if(!settings&&area===labels[i])b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}
     document.getElementById('settings').setAttribute('aria-pressed',String(settings));
     if(settings){
@@ -199,13 +219,34 @@ export function install({node,action,field,form,render,read,write,report,file,at
         if(prefs.homeSummary){const summary=await request('/v1/suite/summary');
           privacy.append(node('p',summary.home?summary.home.tasksDue+' tâches dues · '+summary.home.warrantiesNear+' garanties à échéance sous 30 jours':'Résumé indisponible.'));}
       }
-      const c=node('article');c.append(node('h2','Mises à jour'),node('p','Version web · 0.2.0'));
+      const c=node('article');c.append(node('h2','Mises à jour'),node('p','Version web · 0.3.0'));
       const a=node('a','Consulter les versions de PepsHome');a.href='https://github.com/CorbetQ/PepsHome/releases';c.append(a);pane.append(c);return;
     }
     const hero=node('div');hero.className='hero';const text=node('div');
-    text.append(node('p',h?.name||'PepsHome'),node('h1',area==='Accueil'?'Mon logement':area));
-    const img=node('img');img.src='maison.svg';img.alt='';hero.append(text,img);pane.append(hero);
-    if(!h){pane.append(node('h2','Aucun logement enregistré'),node('p','Ajoutez votre premier logement pour commencer.'));return;}
+    if(h)text.append(node('p',h.name));
+    text.append(node('h1',area==='Accueil'?'Mon logement':area));
+    const descriptions=['Vos pièces, vos échéances et votre déménagement.','Relevés, tarifs et factures du logement.','Équipements, garanties et consommables.','Interventions, rappels et tâches à venir.','Documents, cartons et plans du logement.'];
+    text.append(node('p',descriptions[labels.indexOf(area)]));
+    hero.append(text);
+    if(area==='Accueil'){
+      const illustration=node('img');illustration.src='maison.svg';illustration.alt='';hero.append(illustration);
+    }else hero.append(symbol(labels.indexOf(area)));
+    pane.append(hero);
+    if(!h){
+      const empty=node('article');empty.className='welcome';
+      empty.append(node('h2','Aucun logement enregistré'),node('p','Créez un dossier pour réunir vos pièces, vos compteurs et vos rendez-vous.'));
+      const start=action('Créer mon premier dossier',()=>document.getElementById('add').click());
+      start.className='primary';empty.append(start);pane.append(empty);return;
+    }
+    if(area==='Accueil'){
+      pane.append(node('h2','Accès rapides'));
+      const shortcuts=node('div');shortcuts.className='shortcuts';
+      for(const [index,title,section] of [[1,'Mes compteurs','meter'],[2,'Mes équipements','asset'],[3,'Mon entretien','task']]){
+        const button=action(title,()=>navigate(index,section));
+        button.prepend(symbol(index));shortcuts.append(button);
+      }
+      pane.append(shortcuts);
+    }
     try {const book=await read(h);if(seq!==generation)return;
       if(area==='Accueil'){const stats=node('div');stats.className='stats';for(const [kind,title] of [['room','Pièces'],['asset','Équipements'],['meter','Compteurs']]){
         const tile=node('div');tile.className='stat';tile.append(node('strong',book.records.filter(r=>r.kind===kind).length),node('span',title));stats.append(tile);}const month=new Intl.DateTimeFormat('sv-SE',{timeZone:h.zone}).format(new Date()).slice(0,7);
