@@ -8,7 +8,9 @@ import {install} from './workspace.js';
 import { apiOrigin } from './config.js';
 const $ = id => document.getElementById(id);
 const api = new URL(apiOrigin || location.origin);
-$('account').hidden = !apiOrigin;
+const accountButton = document.createElement('button');
+accountButton.id='account'; accountButton.hidden = !apiOrigin;
+document.querySelector('.tools').prepend(accountButton);
 const localKey = 'pepshome.properties.v1';
 let session, selected, editing, homes = [], invitations=[], showArchived=false;
 const queue=new BookQueue(request);
@@ -77,10 +79,12 @@ function render() {
   const h=visible.find(row=>homeKey(row)===(selected||localStorage.getItem(selectionKey())))||visible[0];
   const list = $('list'), pane = $('detail');
   list.replaceChildren(); pane.replaceChildren();
-  $('mode').textContent = session ? 'Compte PepsGoal' : 'Sur cet appareil';
-  $('account').textContent = session ? 'Déconnexion' : 'Connexion PepsGoal';
+  $('current-home').textContent = h?.name || 'Mes logements';
+  $('switcher').hidden=!h && !homes.length && !invitations.length;
+  $('switcher').firstElementChild.setAttribute('aria-label','Changer de logement · '+(h?.name||'Mes logements'));
+  accountButton.textContent = session ? 'Déconnexion' : 'Connexion PepsGoal';
   visible.slice().sort((a,b)=>a.name.localeCompare(b.name,'fr')).forEach(row => {
-    const b = action(row.name+(row.share?' · partagé':''),()=>{selectHousing(homeKey(row)); render();});
+    const b = action(row.name+(row.share?' · partagé':''),()=>{selectHousing(homeKey(row)); $('switcher').open=false; render(); $('switcher').firstElementChild.focus();});
     if (row === h) b.setAttribute('aria-current','true');
     list.append(b);
   });
@@ -88,19 +92,21 @@ function render() {
   if(session){for(const invite of invitations)list.append(action('Accepter · '+invite.name,async()=>{
     await request('/v1/home/shares/'+invite.share+'/accept','POST');await reload();
   }));}
-  drawWorkspace(pane,h,()=>visits(pane,h)).catch(report);
+  return drawWorkspace(pane,h,target=>visits(target,h)).catch(report);
 }
 function visits(pane,h){
   if (!h) { pane.append(node('h2','Aucun logement enregistré'),node('p','Ajoutez votre premier logement pour planifier votre départ.')); return; }
-  pane.append(node('h2','Déménagement'));
+
   const card=node('article');
   const end=h.contractEnd ? new Intl.DateTimeFormat('fr',{dateStyle:'long',timeZone:'UTC'}).format(new Date(h.contractEnd+'T00:00:00Z')) : 'À définir';
   card.append(node('h3','Fin de contrat'),node('p',end));
   if(h.role!=='reader')card.append(action('Modifier',()=>propertyForm(h)));
-  if(!h.share)card.append(action(h.archived?'Désarchiver':'Archiver',async()=>{if(await confirmAction(h.archived?'Désarchiver ce logement ?':'Archiver ce logement et conserver son dossier ?'))await save({...h,archived:!h.archived});}));
-  if(!h.share)card.append(
+  const management=node('details');management.className='minor-disclosure';management.append(node('summary','Gérer ce logement'));
+  if(!h.share)management.append(action(h.archived?'Désarchiver':'Archiver',async()=>{if(await confirmAction(h.archived?'Désarchiver ce logement ?':'Archiver ce logement et conserver son dossier ?'))await save({...h,archived:!h.archived});}));
+  if(!h.share)management.append(
     action('Supprimer',async()=>{if(await confirmAction('Supprimer ce logement et ses rendez-vous ?')) await save(h,true);}));
-  pane.append(card,node('h2','États des lieux de sortie'),node('p','Horaires du logement · '+h.zone));
+  if(!h.share)card.append(management);
+  pane.append(card,node('h3','États des lieux de sortie'),node('p','Horaires du logement · '+h.zone));
   if (!h.inspections.length) pane.append(node('p','Aucun rendez-vous prévu.'));
   for (const v of [...h.inspections].sort((a,b)=>a.at.localeCompare(b.at))) {
     const entry=node('article');
@@ -128,7 +134,10 @@ function field(name,title,type,value='',required=false) {
   input.name=name; input.value=value; input.required=required; label.append(input);
   return ['date','time','datetime-local'].includes(type) ? scheduleControl(label,input,type) : label;
 }
+let editorOrigin;
 function form(title,fields,onSubmit,button='Enregistrer') {
+  const trigger=document.activeElement,record=trigger?.closest('[data-record-id]');
+  editorOrigin={trigger,recordId:record?.dataset.recordId,title:trigger?.textContent};
   $('error').textContent=''; $('title').textContent=title; $('fields').replaceChildren(...fields);
   $('form').querySelector('[type=submit]').textContent=button; editing=onSubmit; $('editor').showModal();
 }
@@ -160,9 +169,11 @@ function visitForm(h,v) {
       await save({...h,inspections:[...h.inspections.filter(i=>i.id!==v?.id),{id:v?.id||crypto.randomUUID(),at:toInstant(d.get('time'),h.zone),note}]});
   });
 }
-$('add').onclick=()=>propertyForm();
+$('add').onclick=()=>{ $('switcher').open=false; propertyForm(); };
+document.addEventListener('pointerdown', e=>{if(!$('switcher').contains(e.target)) $('switcher').open=false;});
+document.addEventListener('keydown', e=>{if(e.key==='Escape' && $('switcher').open){$('switcher').open=false;$('switcher').firstElementChild.focus();}});
 $('cancel').onclick=()=>$('editor').close();
-$('account').onclick=async()=>{
+accountButton.onclick=async()=>{
   if (!session) {
     let caps;try{caps=await request('/v1/home/status');}catch(e){report(e);return;}
     const sso=caps.sso?[action('Continuer avec PepsID',()=>location.assign(new URL('/v1/pepsid/authorize',api)))]:[];
@@ -183,17 +194,32 @@ $('form').onsubmit=async e=>{
   catch(error){let message=$('formError'); if(!message){message=node('p');message.id='formError';message.setAttribute('role','alert');$('fields').append(message);}message.textContent=error.message;}
   finally { b.disabled=false; }
 };
-$('editor').onclose=()=>{$('fields').replaceChildren(); editing=null;};
+$('editor').onclose=()=>{
+  $('fields').replaceChildren();editing=null;
+  if(editorOrigin?.trigger?.isConnected){editorOrigin.trigger.focus();return;}
+  const record=editorOrigin?.recordId && document.querySelector('[data-record-id="'+CSS.escape(editorOrigin.recordId)+'"]');
+  const fallback=record?.querySelector('summary')||[...document.querySelectorAll('main button')].find(b=>b.textContent===editorOrigin?.title && b.checkVisibility())||$('detail');
+  fallback.focus({preventScroll:true});
+};
 window.addEventListener('storage',()=>{if(!session) reload().catch(report);});
 const drawWorkspace=install({node,action,field,form,render,report,
   loggedIn:()=>Boolean(session),
   chooseHome:h=>{selectHousing(homeKey(h));if(h.archived)showArchived=true;},
   addHome:()=>propertyForm(),
-  openDate:(h,v)=>{if(h.role==='reader'){render();return;}if(v)visitForm(h,v);else propertyForm(h);},
+  openDate:(h,v)=>{
+    if(h.role!=='reader'){if(v)visitForm(h,v);else propertyForm(h);return;}
+    const dialog=node('dialog'),body=node('div'),title=node('h2',v?'État des lieux de sortie':'Fin du contrat');
+    dialog.className='reading-dialog';title.id='deadline-title';dialog.setAttribute('aria-labelledby',title.id);
+    body.append(title,node('p',h.name));
+    if(v){body.append(node('p',new Intl.DateTimeFormat('fr',{dateStyle:'full',timeStyle:'short',timeZone:h.zone}).format(new Date(v.at))),node('p',v.note));}
+    else body.append(node('p',new Intl.DateTimeFormat('fr',{dateStyle:'full',timeZone:'UTC'}).format(new Date(h.contractEnd+'T12:00Z'))));
+    const close=action('Fermer',()=>dialog.close());body.append(close);dialog.append(body);document.body.append(dialog);
+    dialog.onclose=()=>{dialog.remove();document.querySelector('.agenda-open')?.focus();};dialog.showModal();
+  },
   async restore(raw,copy,catalog){if(session)throw Error('Restauration réservée au mode local.');selectHousing(await restoreLocal(raw,catalog,localKey,copy));showArchived=true;await reload();},
   request,queue,homes:()=>homes,
   history:async h=>session?(await request(homePath(h,'/book/history'))).items:h.history||[],
-  logout:async()=>{$('account').click();},
+  logout:async()=>{accountButton.click();},
   async erase(){
     if(session){
       await request('/v1/home/erase','POST',{confirm:'SUPPRIMER PEPSHOME'});

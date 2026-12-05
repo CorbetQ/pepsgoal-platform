@@ -4,11 +4,34 @@ const iso=d=>d.toISOString().slice(0,10);
 export function desk(ui,home,rows,pane){
   const {node,action,field}=ui;
   const today=civilToday(home);
-  const next=deadlines(home,rows).find(e=>e.day>=today||e.entry?.kind==='task');
-  if(next){const card=node('article');card.append(node('h2','Prochaine action'),action(next.day+' · '+next.title,()=>ui.route(next)));pane.append(card);}
-  const controls=node('div'),detail=node('section');controls.className='links';pane.append(controls,detail);
-  let generation=0;
-  for(const mode of ['Calendrier du logement','Comparer les logements','Recherche transversale'])controls.append(action(mode,async()=>{
+  const agenda=node('section');agenda.className='agenda';
+  const next=deadlines(home,rows).find(e=>e.day>=today||['task','handover','check'].includes(e.entry?.kind));
+  const content=node('div');content.className='agenda-copy';
+  content.append(node('h2','Prochaine échéance'));
+  if(next){
+    const stamp=node('time'),date=new Date(next.day+'T12:00Z');
+    stamp.dateTime=next.day;stamp.className='date-stamp';
+    stamp.append(node('span',date.toLocaleDateString('fr',{month:'short',timeZone:'UTC'})),node('strong',date.getUTCDate()));
+    const timing=next.day<today?'En retard':next.day===today?'Aujourd’hui':date.toLocaleDateString('fr',{weekday:'long',timeZone:'UTC'});
+    const open=action(next.title,()=>ui.route(next));open.className='agenda-open';
+    content.append(open,node('p',timing));
+    agenda.append(stamp,content);
+  }else{
+    content.append(node('strong','Aucune échéance prévue'));
+    agenda.append(content);
+  }
+  pane.append(agenda);
+  const controls=node('div'),detail=node('section');
+  controls.className='agenda-tools';detail.className='desk-view';pane.append(controls,detail);
+  let generation=0,activeTool;
+  for(const [mode,path] of [
+    ['Calendrier du logement','M4 6h16v15H4z M8 3v6m8-6v6M4 11h16'],
+    ['Recherche transversale','M16 16l5 5 M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0'],
+    ['Comparer les logements','M5 4v16m14-16v16M2 7h6m8 10h6M10 12h4'],
+  ]){
+    const trigger=action(mode,async()=>{
+    if(activeTool===trigger){++generation;activeTool=null;trigger.setAttribute('aria-expanded','false');detail.replaceChildren();return;}
+    activeTool?.setAttribute('aria-expanded','false');activeTool=trigger;trigger.setAttribute('aria-expanded','true');
     const version=++generation;let period=0;
     const tools=node('article'),items=node('div'),sources=ui.homes().filter(h=>!h.archived||h===home);
     tools.append(node('h3',mode));
@@ -57,5 +80,10 @@ export function desk(ui,home,rows,pane){
       if(generation===version&&id===requestId)items.replaceChildren(result);
     }
     if(query)query.oninput=()=>void paint();which.onchange=()=>void paint();await paint();
-  }));
+    });
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
+    const icon=document.createElementNS(svg.namespaceURI,'path');icon.setAttribute('d',path);svg.append(icon);
+    trigger.prepend(svg);trigger.setAttribute('aria-expanded','false');controls.append(trigger);
+  }
 }

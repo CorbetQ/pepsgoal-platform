@@ -1,8 +1,30 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#30253a"><title>PepsHome · Mon logement</title><link rel="icon" href="icon.svg"><link rel="stylesheet" href="home.css"></head>
-<body><a class="skip" href="#detail">Aller au contenu</a>
-<header><div class="brand"><img src="icon.svg" width="40" height="40" alt=""><b>PepsHome</b></div><div class="tools"><button id="account">Connexion PepsGoal</button><button id="settings">Paramètres</button></div></header>
-<div class="shell"><aside><nav aria-label="Rubriques" id="areas"></nav><div class="homes"><h2>Mes logements</h2><nav aria-label="Logements" id="list"></nav><button id="add">Ajouter un logement</button><p id="mode"></p></div></aside>
-<main id="detail" tabindex="-1"></main></div>
-<p role="alert" id="error"></p>
-<dialog id="editor" aria-labelledby="title"><form id="form"><h2 id="title"></h2><div id="fields"></div><footer><button type="button" id="cancel">Annuler</button><button type="submit">Enregistrer</button></footer></form></dialog>
-<script type="module" src="home.js"></script></body></html>
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#184f41">
+  <title>PepsHome · Mon logement</title>
+  <link rel="icon" href="icon.svg">
+  <link rel="stylesheet" href="home.css">
+</head>
+<body>
+  <a class="skip" href="#detail">Aller au contenu</a>
+  <header>
+    <div class="brand"><img src="icon.svg" width="36" height="36" alt=""><b>PepsHome</b></div>
+    <div class="tools">
+      <details class="housing-switch" id="switcher">
+        <summary><span id="current-home"></span></summary>
+        <div class="housing-menu"><h2>Mes logements</h2><nav aria-label="Logements" id="list"></nav><button id="add">Ajouter un logement</button></div>
+      </details>
+      <button id="settings" aria-label="Paramètres" title="Paramètres"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h8m4 0h4M4 17h3m5 0h8"/><circle cx="14" cy="7" r="2.5"/><circle cx="9" cy="17" r="2.5"/></svg></button>
+    </div>
+  </header>
+  <div class="shell">
+    <aside><nav aria-label="Rubriques" id="areas"></nav></aside>
+    <main id="detail" tabindex="-1"></main>
+  </div>
+  <p role="alert" id="error"></p>
+  <dialog id="editor" aria-labelledby="title"><form id="form"><h2 id="title"></h2><div id="fields"></div><footer><button type="button" id="cancel">Annuler</button><button type="submit">Enregistrer</button></footer></form></dialog>
+  <script type="module" src="home.js"></script>
+</body></html>

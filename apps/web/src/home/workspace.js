@@ -16,11 +16,22 @@ let area='Accueil', active={'Entretien':'task'}, search='', generation=0, settin
 const catalog=await fetch(new URL('./catalog/sections.json',import.meta.url)).then(r=>r.json());
 export function install({node,action,field,form,render,read,write,report,file,attach,request,loggedIn,queue,homes,erase,logout,history:activity,chooseHome,addHome,openDate,restore}) {
   let pinned=null,coverage=false;
+  const expanded=new Set();
+  function disclosure(key,title,defaultOpen=false){
+    const details=node('details'),head=node('summary',title);
+    details.className='disclosure';details.open=defaultOpen||expanded.has(key);
+    details.append(head);
+    details.addEventListener('toggle',()=>{if(!details.isConnected)return;if(details.open)expanded.add(key);else expanded.delete(key);});
+    return details;
+  }
+  function focusMain(){
+    document.getElementById('detail').focus({preventScroll:true});window.scrollTo(0,0);
+  }
   const ui={node,action,field,form,render,read,write,file,report,homes,catalog,select,exportFile,confirm:confirmAction,restore:(raw,copy)=>restore(raw,copy,catalog),route};
   function route({home:h,entry,visit}){
     chooseHome(h);settings=false;search='';
     if(!entry){area='Accueil';pinned=null;render();openDate(h,visit);return;}
-    area=catalog[entry.kind].area;active[area]=entry.kind;pinned={home:h.id,id:entry.id};coverage=false;
+    area=catalog[entry.kind].area;if(area==='Accueil')expanded.add('home-records');active[area]=entry.kind;pinned={home:h.id,id:entry.id};coverage=false;
     render();document.getElementById('detail').focus({preventScroll:true});window.scrollTo(0,0);
   }
   const root=document.documentElement;
@@ -53,11 +64,11 @@ export function install({node,action,field,form,render,read,write,report,file,at
     window.scrollTo(0,0);
   }
   for(const [i,t] of labels.entries()){
-    const btn=action(t,()=>navigate(i));
+    const btn=action(t==='Plus'?'Dossiers':t,()=>navigate(i));
     btn.prepend(symbol(i));
     nav.append(btn);
   }
-  document.getElementById('settings').onclick=()=>{settings=!settings;render();};
+  document.getElementById('settings').onclick=()=>{settings=!settings;document.getElementById('switcher').open=false;render();focusMain();};
   function exportFile(name,type,content){const a=node('a'),url=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);}
   function planGraphic(entry,rows){
     const svg=document.createElementNS(svgNS,'svg'),d=entry.data;svg.setAttribute('viewBox','0 0 '+d.width+' '+d.depth);svg.setAttribute('class','plan');
@@ -79,30 +90,55 @@ export function install({node,action,field,form,render,read,write,report,file,at
         if(['decimal','integer','money'].includes(f.type)) el.lastChild.inputMode=f.type==='integer'?'numeric':'decimal';
       }return el;
     });
+    if(sec.fields.length>7){
+      const extra=node('details');extra.className='minor-disclosure';
+      extra.append(node('summary','Informations complémentaires'));
+      const essential=new Set(['name','room','category','day','meter','type','status']);
+      for(let i=sec.fields.length-1;i>=0;i--){
+        const f=sec.fields[i];if(f.required||entry.data[f.key]||essential.has(f.key))continue;
+        extra.insertBefore(inputs.splice(i,1)[0],extra.children[1]||null);
+      }
+      if(extra.children.length>1)inputs.push(extra);
+    }
     if(type==='reading')inputs.unshift(photoReading(ui,home,book.records));
     form(sec.singular,inputs,async values=>{
       const data={};for(const f of sec.fields){let v=values.get(f.key).trim();if(['decimal','money'].includes(f.type))v=v.replace(',','.');if(v)data[f.key]=v;}
       const rows=[...book.records.filter(r=>r.id!==entry.id),{kind:type,id:entry.id,data}];validateBook(rows,catalog);
-      await write(home,book.version,rows);render();
+      await write(home,book.version,rows);await render();
     });
   }
   function list(pane,home,book){
     const rows=book.records,secKeys=Object.keys(catalog).filter(k=>catalog[k].area===area);
     const kind=active[area]||secKeys[0],sec=catalog[kind];
     const controls=node('div');controls.className='sectionbar';
-    const [chooser,sel]=select('Rubrique',secKeys.map(k=>[k,catalog[k].label]),kind);controls.append(chooser);
-    sel.onchange=()=>{pinned=null;coverage=false;active[area]=sel.value;search='';render();};
+    const [chooser,sel]=select('Rubrique',secKeys.map(k=>[k,catalog[k].label]),kind);sel.id='section-picker';controls.append(chooser);
+    sel.onchange=async()=>{pinned=null;coverage=false;active[area]=sel.value;search='';await render();document.getElementById('section-picker')?.focus();};
     const items=rows.filter(r=>r.kind===kind);
+    const tools=disclosure('tools-'+area+'-'+kind,'Outils de la rubrique');
+    tools.classList.add('minor-disclosure');
+    if(area==='Plus'){
+      const directory=node('section');directory.className='directory';
+      for(const [title,keys] of [['Documents et état des lieux',['document','condition','handover']],['Déménagement',['check','box','moveCost']],['Plans du logement',['layout','furniture']]]){
+        const group=node('div');group.append(node('h2',title));
+        for(const key of keys){
+          const button=action(catalog[key].label,async()=>{active[area]=key;search='';pinned=null;await render();document.getElementById('section-picker')?.focus();});
+          if(kind===key)button.setAttribute('aria-current','true');group.append(button);
+        }
+        directory.append(group);
+      }
+      pane.append(directory);
+    }
+    controls.id='record-tools';controls.tabIndex=-1;
     if(home.role!=='reader' && kind!=='completion' && (kind!=='profile'||!items.length))controls.append(action('Ajouter · '+sec.singular,()=>editor(kind,{id:crypto.randomUUID(),data:{}},book,home)));
     if(pinned?.home===home.id)controls.append(action('Afficher toute la rubrique',()=>{pinned=null;render();}));
-    if(kind==='asset')controls.append(action(coverage?'Afficher tous les équipements':'Équipements à couverture incomplète',()=>{coverage=!coverage;render();}));
-    if(kind==='box')controls.append(scanBox(ui,home,rows,r=>route({home,entry:r})));
+    if(kind==='asset')tools.append(action(coverage?'Afficher tous les équipements':'Équipements à couverture incomplète',()=>{coverage=!coverage;render();}));
+    if(kind==='box')tools.append(scanBox(ui,home,rows,r=>route({home,entry:r})));
     if(kind==='moveCost')for(const line of budget(rows))pane.append(node('p',line));
-    if(area==='Plus'){const pack=node('div');pane.append(action('Préparer un dossier d’intervention',()=>{pack.replaceChildren();intervention(ui,home,rows,pack);}),pack);}
-    pane.append(controls);const results=node('div');
+    if(area==='Plus'){const pack=node('div');tools.append(action('Préparer un dossier d’intervention',()=>{pack.replaceChildren();intervention(ui,home,rows,pack);}),pack);}
+    pane.append(controls);const results=node('div');results.className='records';
     const lookup=v=>rows.find(r=>r.id===v)?.data.name||v;
     if(home.role!=='reader' && kind==='reading'){
-      controls.append(action('Importer un CSV',()=>{
+      tools.append(action('Importer un CSV',()=>{
         const input=field('csv','Fichier CSV (1 Mo maximum)','file','',true);input.lastChild.accept='.csv,text/csv';
         const preview=node('div');preview.setAttribute('role','status');let batch=null;
         input.lastChild.onchange=async()=>{batch=null;try{
@@ -116,7 +152,7 @@ export function install({node,action,field,form,render,read,write,report,file,at
           if(batch.added.length)await write(home,book.version,[...rows,...batch.added]);render();},'Confirmer l’import');
       }));
     }
-    if(kind==='asset' && items.length)controls.append(action('Exporter pour l’assurance (PDF)',()=>{
+    if(kind==='asset' && items.length)tools.append(action('Exporter pour l’assurance (PDF)',()=>{
       const report=node('section');report.id='insurance-print';report.append(node('h1','Inventaire assurance'),node('p',home.name+' · '+new Date().toLocaleDateString('fr')));
       for(const r of matching()){const a=node('article');a.append(node('h2',r.data.name));for(const f of sec.fields)if(f.key!=='name'&&r.data[f.key])a.append(node('p',f.label+' · '+(f.type.startsWith('ref:')?lookup(r.data[f.key]):r.data[f.key])));report.append(a);}
       document.getElementById('insurance-print')?.remove();document.body.append(report);window.print();
@@ -124,16 +160,28 @@ export function install({node,action,field,form,render,read,write,report,file,at
     if(items.length){
       const label=field('query','Rechercher dans '+sec.label.toLowerCase(),'search',search);controls.append(label);
       label.lastChild.oninput=e=>{search=e.target.value;cards();};
-      controls.append(action('Exporter en CSV',()=>{
+      tools.append(action('Exporter en CSV',()=>{
         const esc=v=>'"'+(/^[=+@-]/.test(String(v).trimStart())?"'":'')+String(v).replaceAll('"','""')+'"';
         const cells=r=>sec.fields.map(f=>f.type.startsWith('ref:')?lookup(r.data[f.key]||''):r.data[f.key]||'');
         const lines=[sec.fields.map(f=>f.label),...matching().map(cells)];exportFile('PepsHome-'+kind+'.csv','text/csv;charset=utf-8','\ufeff'+lines.map(l=>l.map(esc).join(';')).join('\r\n'));
       }));
     }
     function matching(){return items.filter(r=>(pinned?.home!==home.id||pinned.id===r.id)&&(!coverage||kind!=='asset'||gaps(r).length)).filter(r=>Object.values(r.data).some(v=>lookup(v).toLocaleLowerCase('fr').includes(search.toLocaleLowerCase('fr'))));}
-    function cards(){results.replaceChildren();if(!matching().length) results.append(node('p',items.length?'Aucun résultat.':'Aucune fiche pour ce logement.'));
+    function cards(){results.replaceChildren();if(!matching().length){
+      const empty=node('div');empty.className='empty-records';
+      empty.append(node('h3',items.length?'Aucun résultat':sec.label),node('p',items.length?'Modifiez votre recherche ou vos filtres.':'Aucune fiche dans cette rubrique pour '+home.name+'.'));
+      results.append(empty);
+    }
       for(const r of matching()){
-        const d=r.data,card=node('article');card.append(node('h3',d.name||lookup(d.meter)+' · '+d.day));const dl=node('dl');
+        const d=r.data,record=node('article');record.className='record';record.dataset.recordId=r.id;
+        const title=d.name||lookup(d.meter)+' · '+d.day;
+        const body=disclosure('record-'+home.id+'-'+r.id,title,pinned?.home===home.id && pinned.id===r.id);
+        const heading=node('h3');heading.textContent=title;
+        const summary=body.firstElementChild;summary.replaceChildren(heading);
+        const metadata=[d.room&&lookup(d.room),d.status,d.day,d.unit,d.category,d.type].filter(Boolean).slice(0,2).join(' · ');
+        if(metadata)summary.append(node('span',metadata));
+        body.className='record-detail';record.append(body);
+        const card=node('div');card.className='record-content';body.append(card);const dl=node('dl');
         for(const f of sec.fields){if(d[f.key]&&f.key!=='name')dl.append(node('dt',f.label),node('dd',f.type.startsWith('ref:')?lookup(d[f.key]):d[f.key]));} card.append(dl);
         if(kind==='meter'){
           card.append(node('small','Identifiant CSV · '+r.id));
@@ -255,10 +303,10 @@ export function install({node,action,field,form,render,read,write,report,file,at
         if(kind==='task'){if(rows.some(e=>e.kind==='completion'&&e.data.task===r.id&&e.data.day===d.day))card.append(node('p','Tâche validée'));
           else if(home.role!=='reader')card.append(action('Valider la réalisation',async()=>{await write(home,book.version,completeTask(rows,r,today,loggedIn()?queue.user:'Sur cet appareil'));render();}));}
         if(home.role!=='reader' && kind!=='completion')card.append(action('Modifier',()=>editor(kind,r,book,home)));
-        if(home.role!=='reader')card.append(action('Supprimer',async()=>{if(await confirmAction('Supprimer cette fiche ?')){const next=rows.filter(e=>e.id!==r.id);validateBook(next,catalog);await write(home,book.version,next);render();}}));results.append(card);
+        if(home.role!=='reader')card.append(action('Supprimer',async()=>{if(await confirmAction('Supprimer cette fiche ?')){const next=rows.filter(e=>e.id!==r.id);validateBook(next,catalog);await write(home,book.version,next);render();}}));results.append(record);
       }
     }
-    cards();pane.append(results);
+    if(tools.children.length>1)pane.append(tools);cards();pane.append(results);
   }
   return async function draw(pane,h,showVisits){
     const seq=++generation;
@@ -271,17 +319,20 @@ export function install({node,action,field,form,render,read,write,report,file,at
       const housing=node('article');housing.append(node('h2','Logement actif'));
       const all=homes();if(all.length){
         const [l,s]=select('Changer de logement',all.map((x,i)=>[String(i),x.name+(x.archived?' · archivé':'')]),String(all.indexOf(h)));
-        s.onchange=()=>{chooseHome(all[Number(s.value)]);pinned=null;render();};housing.append(l);
+        s.id='housing-picker';s.onchange=async()=>{chooseHome(all[Number(s.value)]);pinned=null;await render();document.getElementById('housing-picker')?.focus();};housing.append(l);
       }
       housing.append(action('Créer un logement',addHome));pane.append(housing);
+      const appearance=node('article');appearance.append(node('h2','Apparence et lecture'));pane.append(appearance);
       const comfort=node('label','Lecture confort'),toggle=node('input');toggle.type='checkbox';toggle.checked=root.dataset.comfort==='true';
-      toggle.onchange=()=>{localStorage.setItem('pepshome.comfort',String(toggle.checked));theme();};comfort.prepend(toggle);pane.append(comfort);
-      if(!loggedIn())restorePanel(ui,pane);
+      toggle.onchange=()=>{localStorage.setItem('pepshome.comfort',String(toggle.checked));theme();};comfort.prepend(toggle);appearance.append(comfort);
+
       for(const [k,title,choices] of [['theme','Apparence',['Système','Clair','Sombre']],['accent','Couleur d’accent',['Lagune','Terre cuite','Encre']]]){
         const [l,s]=select(title,choices.map(v=>[v,v]),localStorage.getItem('pepshome.'+k)||choices[0]);
-        s.onchange=()=>{localStorage.setItem('pepshome.'+k,s.value);theme();};pane.append(l);
+        s.onchange=()=>{localStorage.setItem('pepshome.'+k,s.value);theme();};appearance.append(l);
       }
-      privacy(pane,{node,action,form,field,request,loggedIn,homes,read,file,erase,logout,render});
+      const storage=disclosure('backup','Sauvegarde et données');pane.append(storage);
+      if(!loggedIn())restorePanel(ui,storage);
+      privacy(storage,{node,action,form,field,request,loggedIn,homes,read,file,erase,logout,render});
       if(loggedIn()){
         const privacy=node('article');privacy.append(node('h2','Compte PepsID · Peps Suite'));pane.append(privacy);
         const dashboard=node('a','Ouvrir mon tableau Peps Suite');dashboard.href='../suite/';privacy.append(dashboard);
@@ -293,53 +344,64 @@ export function install({node,action,field,form,render,read,write,report,file,at
         if(prefs.homeSummary){const summary=await request('/v1/suite/summary');
           privacy.append(node('p',summary.home?summary.home.tasksDue+' tâches dues · '+summary.home.warrantiesNear+' garanties à échéance sous 30 jours':'Résumé indisponible.'));}
       }
-      const c=node('article');c.append(node('h2','Mises à jour'),node('p','Version web · 0.5.0'));
+      const c=node('article');c.append(node('h2','Mises à jour'),node('p','Version web · 0.6.0'));
       const a=node('a','Consulter les versions de PepsHome');a.href='https://github.com/CorbetQ/PepsHome/releases';c.append(a);pane.append(c);return;
     }
-    const hero=node('div');hero.className='hero';const text=node('div');
-    if(h)text.append(node('p',h.name));
-    text.append(node('h1',area==='Accueil'?'Mon logement':area));
-    const descriptions=['Vos pièces, vos échéances et votre déménagement.','Relevés, tarifs et factures du logement.','Équipements, garanties et consommables.','Interventions, rappels et tâches à venir.','Documents, cartons et plans du logement.'];
-    text.append(node('p',descriptions[labels.indexOf(area)]));
-    hero.append(text);
+    const hero=node('div');hero.className='hero';
+    const intro=node('div');const index=labels.indexOf(area);
+    const currentArea=area==='Plus'?'Dossiers':area;
+    if(area==='Accueil' && h){
+      intro.append(node('p',new Intl.DateTimeFormat('fr',{weekday:'long',day:'numeric',month:'long',timeZone:h.zone}).format(new Date())),node('h1',h.name));
+    }else if(h){intro.append(node('p',h.name),node('h1',currentArea));}
+    else intro.append(node('h1','Mon logement'));
+    hero.append(intro);
     if(area==='Accueil'){
       const illustration=node('img');illustration.src='maison.svg';illustration.alt='';hero.append(illustration);
-    }else hero.append(symbol(labels.indexOf(area)));
+    }else hero.append(symbol(index));
     pane.append(hero);
     if(!h){
       const empty=node('article');empty.className='welcome';
-      empty.append(node('h2','Aucun logement enregistré'),node('p','Créez un dossier pour réunir vos pièces, vos compteurs et vos rendez-vous.'));
-      const start=action('Créer mon premier dossier',()=>document.getElementById('add').click());
+      empty.append(node('h2','Aucun logement enregistré'),node('p','Créez un logement pour retrouver ses échéances, son inventaire et ses documents.'));
+      const start=action('Ajouter un logement',addHome);
       start.className='primary';empty.append(start);pane.append(empty);return;
     }
-    if(area==='Accueil'){
-      pane.append(node('h2','Accès rapides'));
-      const shortcuts=node('div');shortcuts.className='shortcuts';
-      for(const [index,title,section] of [[1,'Mes compteurs','meter'],[2,'Mes équipements','asset'],[3,'Mon entretien','task']]){
-        const button=action(title,()=>navigate(index,section));
-        button.prepend(symbol(index));shortcuts.append(button);
-      }
-      pane.append(shortcuts);
-    }
     try {const book=await read(h);if(seq!==generation)return;
-      if(area==='Accueil')desk(ui,h,book.records,pane);
-      if(area==='Accueil'){const stats=node('div');stats.className='stats';for(const [kind,title] of [['room','Pièces'],['asset','Équipements'],['meter','Compteurs']]){
-        const tile=node('div');tile.className='stat';tile.append(node('strong',book.records.filter(r=>r.kind===kind).length),node('span',title));stats.append(tile);}const month=new Intl.DateTimeFormat('sv-SE',{timeZone:h.zone}).format(new Date()).slice(0,7);
-        const cost=confirmedCost(book.records,month);if(cost!==null){const tile=node('div');tile.className='stat';tile.append(node('strong',new Intl.NumberFormat('fr',{style:'currency',currency:'EUR'}).format(cost/100)),node('span','Facturation confirmée du mois'));stats.append(tile);}pane.append(stats);}
+      if(area==='Accueil'){
+        desk(ui,h,book.records,pane);
+        pane.append(node('h2','Accès rapides'));
+        const shortcuts=node('div');shortcuts.className='shortcuts';
+        for(const [i,title,section,unit] of [[1,'Mes compteurs','meter','compteur'],[2,'Mes équipements','asset','équipement'],[3,'Mon entretien','task','tâche']]){
+          const count=book.records.filter(r=>r.kind===section).length;
+          const button=action(title,()=>navigate(i,section));
+          button.setAttribute('aria-label',title);
+          button.replaceChildren(symbol(i),node('strong',title),node('span',count+' '+unit+(count>1?'s':'')));shortcuts.append(button);
+        }
+        pane.append(shortcuts);
+        const month=civilToday(h).slice(0,7),cost=confirmedCost(book.records,month);
+        if(cost!==null)pane.append(node('p','Énergie facturée ce mois · '+new Intl.NumberFormat('fr',{style:'currency',currency:'EUR'}).format(cost/100)));
+      }
       if(book.status){
         pane.append(node('p',book.status));
         if(book.status.startsWith('Conflit'))pane.append(action('Exporter les modifications locales',()=>exportFile('PepsHome-conflit.json','application/json',JSON.stringify(book.records,null,2))),
           action('Reprendre la version serveur',async()=>{if(await confirmAction('Abandonner les modifications locales de ce dossier ?')){await queue.discard(h.id);render();}}));
         else if(loggedIn())pane.append(action('Synchroniser maintenant',async()=>{await queue.reconnect();render();}));
       }
-      if(area==='Accueil')pane.append(action('Historique du logement',async()=>{
+      const recordsPane=area==='Accueil'?disclosure('home-records','Pièces et fiche du logement'):pane;
+      if(area==='Accueil'){
+        pane.append(recordsPane);
+        const move=disclosure('home-move','Déménagement et rendez-vous');pane.append(move);showVisits(move);
+        const history=disclosure('home-history','Historique du logement');pane.append(history);
+        const loadHistory=async()=>{
         const entries=await activity(h),panel=node('article');panel.append(node('h3','Historique du logement'));
         if(!entries.length)panel.append(node('p','Aucune modification enregistrée.'));
-        for(const e of [...entries].reverse())panel.append(node('p',new Date(e.at).toLocaleString('fr')+' · '+e.action+' · '+e.name+' · '+e.differences.map(s=>{const [key,detail]=s.split(' · ');return (catalog[e.kind]?.fields.find(f=>f.key===key)?.label||key)+(detail?' · '+detail:'');}).join(', ')));pane.append(panel);
-      }));
-      list(pane,h,book);
+        for(const e of [...entries].reverse())panel.append(node('p',new Date(e.at).toLocaleString('fr')+' · '+e.action+' · '+e.name+' · '+e.differences.map(s=>{const [key,detail]=s.split(' · ');return (catalog[e.kind]?.fields.find(f=>f.key===key)?.label||key)+(detail?' · '+detail:'');}).join(', ')));history.append(panel);
+        };
+        const fetchHistory=()=>{if(history.open && !history.querySelector('article'))loadHistory().catch(report);};
+        history.addEventListener('toggle',fetchHistory);
+      }
+      list(recordsPane,h,book);
       if(area==="Plus" && loggedIn() && !h.share)connections(pane,h,{node,action,form,field,request,render});
     }catch(e){if(seq===generation){report(e);pane.append(action('Réessayer',()=>render()));}}
-    if(seq===generation && area==='Accueil')showVisits();
+
   };
 }
