@@ -1,3 +1,4 @@
+import { recipeArt, artImage } from './food-art.js';
 import { catalogIngredients } from './catalog-ingredients.js';
 
 const endpoint = '/v1/food/recipes';
@@ -100,6 +101,7 @@ export function mountCatalog(root, api, add, openCourses, writable) {
     for (const r of rows) {
       const b = button(r.title, () => detail(r.id));
       b.className = 'catalog-title';
+      b.prepend(artImage(recipeArt(r.title,r.categories),'catalog-art'));
       const meta = el(
         'small',
         [r.categories[0], r.minutes && r.minutes + ' min']
@@ -208,6 +210,7 @@ export function mountCatalog(root, api, add, openCourses, writable) {
       results.append(
         back,
         title,
+        artImage(recipeArt(r.title,r.categories),'recipe-spot'),
         el(
           'p',
           [

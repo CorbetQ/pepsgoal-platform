@@ -1,3 +1,4 @@
+import { productArt, recipeArt, artImage } from './food-art.js';
 import { mountCatalog } from './recipe-catalog.js';
 import {
   categories,
@@ -230,8 +231,8 @@ const form = (id, title, content, button) =>
   '<button>' +
   button +
   '</button></form></details>';
-const row = (name, detail, extra = '') =>
-  '<div class="row"><div><strong>' +
+const row = (name, detail, extra = '', art = '') =>
+  '<div class="row">' + (art ? '<img class="product-art" alt="" loading="lazy" src="illustrations/'+art+'.webp">' : '') + '<div><strong>' +
   esc(name) +
   '</strong><small>' +
   esc(detail) +
@@ -638,7 +639,7 @@ function draw() {
     for (const r of b.recipes)
       html += card(
         r.name,
-        '<p>' +
+        artImage(recipeArt(r.name), 'recipe-spot').outerHTML + '<p>' +
           r.servings +
           ' portions · ' +
           r.minutes +
@@ -1542,6 +1543,8 @@ document.addEventListener('click', (e) => {
         }
       }
       f.closest('details').open = true;
+      f.querySelector('.recipe-spot')?.remove();
+      f.elements.name.closest('label').before(artImage(recipeArt(r.name), 'recipe-spot'));
       for (const key of ['name', 'servings', 'minutes'])
         f.elements[key].value = r[key];
       f.elements.tags.value = (r.tags || []).join(', ');
@@ -1819,6 +1822,7 @@ function stockRows(lots, describe) {
           ' · ' +
           (l.category ||
             lookupLocal({ products: [], lots: [] }, l.name).category),
+        '', productArt(l.name),
       ),
     )
     .join('');
@@ -1846,7 +1850,7 @@ document.addEventListener('input', (event) => {
           esc(p.brand ?? '') +
           '" data-category="' +
           esc(p.category) +
-          '">' +
+          '"><img alt="" class="suggestion-art" src="illustrations/' + productArt(p.name) + '.webp">' +
           esc(p.name) +
           (p.brand ? ' · ' + esc(p.brand) : '') +
           '</button>',

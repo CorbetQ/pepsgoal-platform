@@ -311,3 +311,11 @@ summary{align-content:center}
 #recipe-catalog .catalog-check input {width:1.4rem;height:1.4rem;flex:none}
 #recipe-catalog [hidden] {display:none}
 #recipe-catalog li {margin-block:.65rem}
+
+.product-art,.suggestion-art,.catalog-art,.recipe-spot {object-fit:contain;border-radius:12px}
+.product-art {width:52px;height:52px;flex:none}
+.row:has(.product-art) {justify-content:flex-start;gap:12px}
+.suggestion-art {width:34px;height:34px;vertical-align:middle;margin-inline-end:8px}
+#recipe-catalog .catalog-title {display:flex;align-items:center;gap:14px}
+.catalog-art {width:64px;height:64px;flex:none}
+.recipe-spot {display:block;width:clamp(96px,24vw,180px);height:auto;margin:8px 0 14px}
