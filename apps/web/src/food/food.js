@@ -548,6 +548,8 @@ function draw() {
           'text',
           'placeholder="Soupe, salade, pâtes…"',
         ) +
+        '<label><input type="checkbox" name="withExtras"> Proposer des ingrédients à acheter</label>' +
+        '<div id="market-area" hidden>' + input('marketplace', 'Ville ou code postal pour les prix', '', 'text', 'autocomplete="off"') + '</div>' +
         '<button type="button" data-action="draftrecipe">Proposer une recette</button><small>Suggestion calculée sur cet appareil.</small><p id="draft-note" role="status"></p></section>'
       : '<section class="card"><h2>Cuisiner mon stock</h2><p>Ajoutez un produit pour obtenir une proposition.</p><button data-tab="Stocks">Ouvrir les stocks</button></section>';
     const ingredient = () =>
@@ -1399,6 +1401,11 @@ async function perform(fn) {
     busy = false;
   }
 }
+document.addEventListener('change', (e) => {
+  if (e.target.name === 'withExtras') {
+    document.getElementById('market-area').hidden = !e.target.checked;
+  }
+});
 document.addEventListener('submit', (e) => {
   e.preventDefault();
   perform(() => submit(e.target));
@@ -1465,12 +1472,15 @@ document.addEventListener('click', (e) => {
             document.querySelector('[name=wish]').value,
             2,
             today(),
+            document.querySelector('[name=withExtras]').checked
+              ? document.querySelector('[name=marketplace]').value : null,
           )
         : null;
       const r = drafting
           ? proposal.recipe
           : snapshot.book.recipes.find((r) => r.id === id),
         f = document.getElementById('recipe');
+      document.getElementById('market-results')?.remove();
       if (!r) {
         document.querySelector('#draft-note').textContent =
           proposal?.reason ||
@@ -1510,6 +1520,15 @@ document.addEventListener('click', (e) => {
         el.querySelector('[name=quantity]').value = i.quantity / 1000;
         el.querySelector('[name=unit]').value = i.unit;
         f.querySelector('[data-action=ingredient]').before(el);
+      }
+      if (proposal?.additions?.length) {
+        const panel = document.createElement('section');
+        panel.id = 'market-results';
+        panel.innerHTML = '<h3>Achats facultatifs · au choix</h3>' +
+          proposal.additions.map((p) => '<p><strong>' + esc(p.name) + ' · ' + p.grams +
+            ' g</strong><br>' + esc(p.price) + '</p>').join('') +
+          '<small>Source : Open Prices / Open Food Facts · ODbL 1.0. Estimation pour la quantité utilisée.</small>';
+        f.elements.name.closest('label').before(panel);
       }
       f.elements.name.focus();
     }

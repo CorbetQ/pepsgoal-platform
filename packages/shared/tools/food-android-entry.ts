@@ -58,7 +58,7 @@ export function query(raw: string, request: string) {
     case 'localSearch':
       return { ...lookupLocal(b, v.text), categories };
     case 'localRecipe':
-      return createLocalRecipe(b, v.text, v.servings, v.day);
+      return createLocalRecipe(b, v.text, v.servings, v.day, v.place);
     case 'match':
       return matchFood(
         b,

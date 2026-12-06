@@ -1,3 +1,5 @@
+import { marketRows } from './market-prices.js';
+
 // Exemples étiquetés du petit modèle local. Les noms génériques ne décrivent ni marque ni code-barres.
 const vocabulary = {
   Légumes:
@@ -271,7 +273,43 @@ const train = styles.map((s) => {
   return { counts, total };
 });
 const words = new Set(train.flatMap((m) => [...m.counts.keys()]));
-export function createLocalRecipe(book, prompt = '', servings = 2, day) {
+// City and postcode stay on the device. Match whole names and never mix markets or currencies.
+function optionalAdditions(style, pool, servings, place, day) {
+  const key = normalize(place);
+  const rows = key ? marketRows.filter(([city, zip]) =>
+    normalize(city) === key || normalize(zip) === key) : [];
+  const markets = new Set(rows.map((r) => r[2] + '/' + r[3]));
+  const estimates = new Map();
+  if (markets.size === 1) {
+    for (const [city, zip, , currency, name, count, sum, latest] of rows) {
+      if (latest > day || Date.parse(day) - Date.parse(latest) > 365 * 86400000) continue;
+      const e = estimates.get(name) ?? { count: 0, sum: 0, latest: '', currency,
+        place: normalize(zip) === key ? zip : city };
+      e.count += count;
+      e.sum += sum;
+      if (latest > e.latest) e.latest = latest;
+      estimates.set(name, e);
+    }
+  }
+  const inStock = new Set(pool.map((p) => p.kind));
+  const candidates = style.allow.filter((name) => !inStock.has(name));
+  candidates.sort((a, b) => (estimates.get(b)?.count ?? 0) - (estimates.get(a)?.count ?? 0));
+  return candidates.slice(0, 2).map((name) => {
+    const grams = servings * 60;
+    const e = estimates.get(name);
+    let price = 'Prix local indisponible';
+    if (e) {
+      const money = new Intl.NumberFormat('fr-FR', {style: 'currency', currency: e.currency});
+      const perKg = e.sum / (100 * e.count);
+      const source = e.count === 1 ? '1 relevé' : e.count + ' relevés';
+      price = '≈ ' + money.format(perKg * grams / 1000) + ' pour ' + grams + ' g · ' +
+        money.format(perKg) + '/kg · ' + e.place + ' · ' + source + ' · dernier le ' +
+        e.latest.split('-').reverse().join('/');
+    }
+    return { name, grams, price };
+  });
+}
+export function createLocalRecipe(book, prompt = '', servings = 2, day, place = null) {
   if (!Number.isInteger(servings) || servings < 1 || servings > 8)
     throw Error('Choisissez entre 1 et 8 portions.');
   const intent = normalize(prompt).slice(0, 240);
@@ -368,7 +406,15 @@ export function createLocalRecipe(book, prompt = '', servings = 2, day) {
     ),
   }));
   const names = selected.map((p) => p.name);
+  const additions = typeof place === 'string' ? optionalAdditions(style, pool, servings, place, day) : [];
+  const steps = style.steps(names.join(', '), names.slice(1).join(', '));
+  if (additions.length) {
+    const extras = additions.map((a) => a.name + ' (' + a.grams + ' g)').join(' ou ');
+    steps.unshift('Variante facultative : ' + extras + '. Laver, préparer et ajouter aux ' +
+      (style.id === 'fruits' ? 'fruits.' : 'légumes pendant la préparation.'));
+  }
   return {
+    additions,
     recipe: {
       name:
         style.title +
@@ -380,7 +426,7 @@ export function createLocalRecipe(book, prompt = '', servings = 2, day) {
       servings,
       minutes: style.minutes,
       ingredients,
-      steps: style.steps(names.join(', '), names.slice(1).join(', ')),
+      steps,
       favorite: false,
     },
   };
