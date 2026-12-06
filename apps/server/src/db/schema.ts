@@ -1,4 +1,4 @@
-import { bigint, boolean, date, doublePrecision, index, integer, jsonb, pgEnum, pgSequence, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { foreignKey, bigint, boolean, date, doublePrecision, index, integer, jsonb, pgEnum, pgSequence, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 
 /**
  * Schéma PostgreSQL de PepsGoal.
@@ -463,3 +463,78 @@ export const contentPurchases = pgTable('content_purchases', {
   sellerIdx: index('content_purchases_seller_idx').on(t.sellerId, t.createdAt),
   buyerIdx: index('content_purchases_buyer_idx').on(t.buyerId)
 }));
+
+export const homeProperties = pgTable('home_properties', {
+  ownerId: uuid('owner_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  id: uuid('id').notNull(),
+  name: text('name').notNull(),
+  zone: text('zone').notNull(),
+  contractEnd: date('contract_end'),
+  archived:boolean('archived').notNull().default(false),
+  inspections: jsonb('inspections').notNull().default([]),
+  version: integer('version').notNull().default(1),
+  createdAt: ts('created_at').notNull().defaultNow(),
+  updatedAt: ts('updated_at').notNull().defaultNow(),
+}, t => ({ pk: primaryKey({ columns: [t.ownerId, t.id] }) }));
+
+export const homeBooks = pgTable('home_books', {
+  ownerId: uuid('owner_id').notNull(),
+  propertyId: uuid('property_id').notNull(),
+  version: integer('version').notNull(),
+  activity:jsonb('activity').notNull().default([]),
+  records: jsonb('records').notNull().default([]),
+  updatedAt: ts('updated_at').notNull().defaultNow()
+}, t => ({
+  pk: primaryKey({columns:[t.ownerId,t.propertyId]}),
+  home: foreignKey({ columns:[t.ownerId,t.propertyId], foreignColumns:[homeProperties.ownerId,homeProperties.id] }).onDelete('cascade')
+}));
+
+export const homeFiles = pgTable('home_files', {
+  ownerId:uuid('owner_id').notNull(),propertyId:uuid('property_id').notNull(),documentId:uuid('document_id').notNull(),
+  version:integer('version').notNull(),mime:text('mime').notNull(),content:text('content').notNull(),
+  updatedAt:ts('updated_at').notNull().defaultNow()
+}, t=>({pk:primaryKey({columns:[t.ownerId,t.propertyId,t.documentId]}),
+  home:foreignKey({columns:[t.ownerId,t.propertyId],foreignColumns:[homeProperties.ownerId,homeProperties.id]}).onDelete('cascade')}));
+export const suitePreferences=pgTable('suite_preferences',{
+  ownerId:uuid('owner_id').primaryKey().references(()=>users.id,{onDelete:'cascade'}),
+  homeSummary:boolean('home_summary').notNull().default(false),
+  updatedAt:ts('updated_at').notNull().defaultNow()
+});
+
+export const homeMembers = pgTable('home_members',{
+  id:uuid('id').primaryKey().defaultRandom(),ownerId:uuid('owner_id').notNull(),propertyId:uuid('property_id').notNull(),
+  userId:uuid('user_id').notNull().references(()=>users.id,{onDelete:'cascade'}),role:text('role').notNull(),
+  accepted:boolean('accepted').notNull().default(false),createdAt:ts('created_at').notNull().defaultNow()
+}, t=>({home:foreignKey({columns:[t.ownerId,t.propertyId],foreignColumns:[homeProperties.ownerId,homeProperties.id]}).onDelete('cascade'),
+  member:uniqueIndex('home_member_unique').on(t.ownerId,t.propertyId,t.userId),inbox:index('home_member_user').on(t.userId)}));
+
+export const homeConnections=pgTable('home_connections',{
+  ownerId:uuid('owner_id').notNull(),propertyId:uuid('property_id').notNull(),
+  options:jsonb('options').notNull(),history:jsonb('history').notNull().default([]),updatedAt:ts('updated_at').notNull().defaultNow()
+},t=>({pk:primaryKey({columns:[t.ownerId,t.propertyId]}),
+  home:foreignKey({columns:[t.ownerId,t.propertyId],foreignColumns:[homeProperties.ownerId,homeProperties.id]}).onDelete('cascade')}));
+
+export const pepsIdentities=pgTable('peps_identities',{
+  issuer:text('issuer').notNull(),subject:text('subject').notNull(),
+  userId:uuid('user_id').notNull().references(()=>users.id,{onDelete:'cascade'}),
+  createdAt:ts('created_at').notNull().defaultNow()
+},t=>({key:primaryKey({columns:[t.issuer,t.subject]}),accountIssuer:uniqueIndex('peps_identity_user_issuer').on(t.userId,t.issuer)}));
+export const pepsAuthFlows=pgTable('peps_auth_flows',{
+  id:text('id').primaryKey(),channel:text('channel').notNull(),nonce:text('nonce').notNull(),
+  verifier:text('verifier'),expiresAt:ts('expires_at').notNull()
+},t=>({expiry:index('peps_auth_expiry').on(t.expiresAt)}));
+
+export const homeGoalLinks=pgTable('home_goal_links',{
+  ownerId:uuid('owner_id').notNull(),propertyId:uuid('property_id').notNull(),taskId:uuid('task_id').notNull(),
+  goalId:uuid('goal_id').notNull().references(()=>goals.id,{onDelete:'cascade'})
+},t=>({key:primaryKey({columns:[t.ownerId,t.propertyId,t.taskId]}),
+  home:foreignKey({columns:[t.ownerId,t.propertyId],foreignColumns:[homeProperties.ownerId,homeProperties.id]}).onDelete('cascade')}));
+export const homeProjections=pgTable('home_projections',{
+  id:uuid('id').defaultRandom().primaryKey(),ownerId:uuid('owner_id').notNull().references(()=>users.id,{onDelete:'cascade'}),
+  propertyId:uuid('property_id').notNull(),subjectId:uuid('subject_id').notNull(),desired:jsonb('desired'),version:integer('version').notNull()
+},t=>({source:uniqueIndex('home_projection_source').on(t.ownerId,t.propertyId,t.subjectId)}));
+export const homeOutbox=pgTable('home_outbox',{
+  id:uuid('id').defaultRandom().primaryKey(),projectionId:uuid('projection_id').notNull().references(()=>homeProjections.id,{onDelete:'cascade'}),
+  version:integer('version').notNull(),event:jsonb('event').notNull(),status:text('status').notNull().default('pending'),
+  attempts:integer('attempts').notNull().default(0),nextAt:ts('next_at').defaultNow().notNull()
+},t=>({dedup:uniqueIndex('home_event_version').on(t.projectionId,t.version),ready:index('home_event_ready').on(t.status,t.nextAt)}));

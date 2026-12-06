@@ -108,3 +108,11 @@ Notes de version détaillées : [CHANGELOG.md](CHANGELOG.md), également consult
 
 PepsGoal est un logiciel libre distribué sous [licence MIT](LICENSE) © 2026 Quentin CORBET.
 Le nom PepsGoal et son logo ne sont pas concédés par la licence. Composants tiers : Fluent Emoji (MIT, Microsoft, voir `apps/web/emoji/LICENSE`), TweetNaCl (domaine public), JSZip (MIT), polices Unbounded et Manrope (SIL OFL 1.1).
+
+## PepsFood
+
+Le module Food ajoute une cuisine personnelle ou partagée, un client web sous `/food/` et un résumé Peps Suite sur consentement. Les comptes Goal existants sont compatibles. Le développement utilise la branche du socle PepsHome et PepsID.
+
+- [Installation, modèle, confidentialité, exploitation et écarts](docs/FOOD.md)
+- [Contrat OpenAPI Food v1](docs/food.openapi.json)
+- [Client Android Kotlin et Compose](https://github.com/CorbetQ/PepsFood)

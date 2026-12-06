@@ -1,3 +1,5 @@
+import {consumeFoodEvents} from './lib/food-events.js';
+import {consumeHomeEvents} from './lib/home-events.js';
 import { buildApp } from './app.js';
 import { bootstrap, housekeeping } from './bootstrap.js';
 import { sql } from './db/client.js';
@@ -16,7 +18,7 @@ let remindersBusy = false;
 const reminders = setInterval(() => {
   if (remindersBusy) return;   // un passage encore en cours : pas de chevauchement (ni de doublon)
   remindersBusy = true;
-  Promise.allSettled([sendReminders(), aprilFools()])
+  Promise.allSettled([sendReminders(), aprilFools(), ...(env.HOME_ENABLED?[consumeHomeEvents()]:[]),...(env.FOOD_ENABLED?[consumeFoodEvents()]:[])])
     .then(r => r.forEach(x => { if (x.status === 'rejected') app.log.error(x.reason); }))
     .finally(() => { remindersBusy = false; });
 }, 60e3);

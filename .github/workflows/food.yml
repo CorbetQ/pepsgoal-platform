@@ -1,0 +1,44 @@
+name: PepsFood plateforme
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: local-ci
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:local-ci@127.0.0.1:5432/postgres
+      FOOD_ENABLED: 'true'
+      HOME_ENABLED: 'true'
+      PORT: 3213
+      API_URL: http://127.0.0.1:3213
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: echo "JWT_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+      - run: npm ci
+      - run: npm run build -w packages/shared && npm run typecheck && npm test
+      - run: npm run build:web && npm run build -w apps/server && npm run migrate -w apps/server
+      - name: Scénarios PostgreSQL
+        run: |
+          node apps/server/dist/index.js > "$RUNNER_TEMP/pepsgoal-server.log" 2>&1 &
+          node apps/server/test/e2e.mjs > "$RUNNER_TEMP/pepsgoal-e2e.log"
+          node apps/server/test/e2e-food.mjs
+          node apps/server/test/e2e-food-goal.mjs
+      - name: Rapport des avis de sécurité
+        if: always()
+        run: npm audit --omit=dev --json > "$RUNNER_TEMP/npm-audit.json" || test -s "$RUNNER_TEMP/npm-audit.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dependency-audit
+          path: ${{ runner.temp }}/npm-audit.json

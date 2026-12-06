@@ -85,6 +85,76 @@
       "when": 1794002010002,
       "tag": "0011_creator_market",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796428800000,
+      "tag": "0012_home_properties",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796457342959,
+      "tag": "0013_home_books",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796457727304,
+      "tag": "0014_home_files_suite",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1796458051099,
+      "tag": "0015_home_members",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796458164360,
+      "tag": "0016_home_connections",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796458508551,
+      "tag": "0017_pepsid_oidc",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796458756500,
+      "tag": "0018_home_goal_outbox",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796459097536,
+      "tag": "0019_home_history",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796500000000,
+      "tag": "0020_food",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796500001000,
+      "tag": "0021_food_goals",
+      "breakpoints": true
     }
   ]
 }

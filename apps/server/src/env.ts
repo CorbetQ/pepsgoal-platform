@@ -2,6 +2,8 @@ import { z } from 'zod';
 
 const Env = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
+  FOOD_ENABLED: z.enum(['true','false']).default('false').transform(v=>v==='true'),
+  HOME_ENABLED: z.enum(['true', 'false']).default('false').transform(v => v === 'true'),
   PORT: z.coerce.number().int().default(8080),
   DATABASE_URL: z.string().url(),
   JWT_SECRET: z.string().min(32, 'JWT_SECRET doit contenir au moins 32 caractères'),
