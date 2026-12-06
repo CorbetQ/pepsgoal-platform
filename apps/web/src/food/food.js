@@ -1436,6 +1436,8 @@ document.addEventListener('click', (e) => {
   if (button.dataset.tab) {
     tab = button.dataset.tab;
     draw();
+    if (e.detail === 0 && tab === 'Recettes')
+      screen.querySelector('#recipe-catalog summary')?.focus();
     return;
   }
   const a = button.dataset.action,
