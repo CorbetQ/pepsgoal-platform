@@ -74,9 +74,17 @@ export async function buildApp() {
     });
   }
   if (env.HOME_ENABLED) await app.register(homeRoutes);
+  app.get('/v1/food/status',async()=>({
+    schemaVersion:1, enabled:env.FOOD_ENABLED,
+    sso:env.FOOD_ENABLED ? foodSso : {web:false,android:false},
+    ai:env.FOOD_ENABLED && foodAiAvailable,
+  }));
   if (env.FOOD_ENABLED) {
-    app.get('/v1/food/status',async()=>({schemaVersion:1,sso:foodSso,ai:foodAiAvailable}));
     await app.register(foodRoutes);
+  } else {
+    app.get('/v1/food/households',async (_,reply)=>reply.code(503).send({
+      error:'food_unavailable', message:'Le service PepsFood est désactivé sur ce serveur.',
+    }));
   }
   for (const routes of [authRoutes, meRoutes, syncRoutes, friendRoutes, feedRoutes, storyRoutes, messageRoutes, groupRoutes, pushRoutes, weatherRoutes, challengeRoutes, leagueRoutes, contentRoutes, creatorRoutes, e2eRoutes, miscRoutes, adminRoutes]) {
     await app.register(routes);

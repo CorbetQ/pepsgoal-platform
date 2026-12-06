@@ -6,7 +6,13 @@
 set -eu
 cd "$(dirname "$0")/.."
 API_URL="${API_URL:-https://api.pepsgoal.fr}"
-docker run --rm -v "$PWD":/work -w /work -e PEPSGOAL_API="$API_URL" node:20-bookworm sh -c \
+# Compose résout les options du serveur. Seuls ces deux booléens sont transmis au build public.
+if [ -f deploy/.env ]; then
+  flags=$(docker compose --env-file deploy/.env -f deploy/docker-compose.yml config --environment | awk '/^(FOOD_ENABLED|HOME_ENABLED)=(true|false)$/')
+  FOOD_ENABLED=$(printf '%s\n' "$flags" | sed -n 's/^FOOD_ENABLED=//p')
+  HOME_ENABLED=$(printf '%s\n' "$flags" | sed -n 's/^HOME_ENABLED=//p')
+fi
+docker run --rm -e FOOD_ENABLED="${FOOD_ENABLED:-false}" -e HOME_ENABLED="${HOME_ENABLED:-false}" -v "$PWD":/work -w /work -e PEPSGOAL_API="$API_URL" node:20-bookworm sh -c \
   "npm install --no-audit --no-fund --ignore-scripts -w apps/web && node apps/web/build.mjs"
 # npm install a pu réécrire package-lock.json : on remet la version du dépôt (sinon le prochain « git pull » échoue)
 git checkout -- package-lock.json 2>/dev/null || true

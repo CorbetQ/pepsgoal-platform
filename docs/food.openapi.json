@@ -1245,7 +1245,42 @@
         "security": [],
         "responses": {
           "200": {
-            "description": "Résultat JSON"
+            "description": "État public du service et capacités du client",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "schemaVersion",
+                    "enabled",
+                    "sso",
+                    "ai"
+                  ],
+                  "properties": {
+                    "schemaVersion": {
+                      "const": 1
+                    },
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "ai": {
+                      "type": "boolean"
+                    },
+                    "sso": {
+                      "type": "object",
+                      "properties": {
+                        "android": {
+                          "type": "boolean"
+                        },
+                        "web": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
           },
           "400": {
             "description": "Validation"
@@ -1348,6 +1383,9 @@
           },
           "409": {
             "description": "Conflit de révision"
+          },
+          "503": {
+            "description": "Module désactivé (food_unavailable)"
           }
         }
       }

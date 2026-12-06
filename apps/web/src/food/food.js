@@ -96,7 +96,7 @@ async function api(url, body, method = body ? 'POST' : 'GET', retry = true) {
   }
   const data = await r.json();
   if (!r.ok)
-    throw Object.assign(Error(data.message || 'Service indisponible.'), {
+    throw Object.assign(Error((r.status===404 && url===path) || data.error==='food_unavailable' ? 'Le foyer PepsFood est indisponible sur ce serveur.' : (data.message || 'Service indisponible.')), {
       status: r.status,
     });
   return data;
@@ -136,7 +136,7 @@ function login() {
   editing = null;
   nav.hidden = true;
   screen.innerHTML =
-    '<section class="card login"><div class="identity"><img src="pepsfood.svg" alt=""></div><form id="login"><h1>Ma cuisine</h1><p>Retrouvez votre stock, vos menus et vos courses avec votre compte PepsID.</p>' +
+    '<section class="card login"><div class="identity" aria-hidden="true"></div><form id="login"><h1>Ma cuisine</h1><p>Retrouvez votre stock, vos menus et vos courses avec votre compte PepsID.</p>' +
     input(
       'username',
       'Identifiant PepsGoal',
@@ -270,24 +270,12 @@ function draw() {
     }[tab] +
     '</h1>';
   if (tab === 'Accueil') {
-    const stats = [
-      [lots.length, 'Lots en stock'],
-      [priority.length, 'Lots prioritaires'],
-      [b.items.filter((i) => !i.checked).length, 'Articles à prendre'],
-    ];
-    html +=
-      '<div class="grid">' +
-      stats
-        .map(
-          ([v, l]) =>
-            '<div class="card"><strong class="metric">' +
-            v +
-            '</strong>' +
-            l +
-            '</div>',
-        )
-        .join('') +
-      '</div>' +
+    const date=new Intl.DateTimeFormat('fr-FR',{weekday:'long',day:'numeric',month:'long',timeZone:b.zone}).format(new Date());
+    const items=b.items.filter(i=>!i.checked).length;
+    html='<section class="kitchen-hero"><div><p>'+esc(date)+'</p><h1>Ma cuisine</h1></div></section>';
+    html += '<div class="kitchen-actions">'+
+      kitchenLink('Stocks','Mon garde-manger',lots.length ? lots.length+' lots en stock' : 'Ajouter mon premier lot')+
+      kitchenLink('Courses','Mes courses',items ? items+' articles à prendre' : 'Préparer ma liste')+'</div>'+
       card(
         'Dates à surveiller',
         priority.map((l) => row(l.name, describe(l))).join('') ||
@@ -1635,4 +1623,8 @@ function prepFields() {
     '<label><span><input type="checkbox" name="takeaway"> Repas à emporter</span></label>' +
     input('prepDay', 'Préparation groupée le (facultatif)', '', 'date', '')
   );
+}
+
+function kitchenLink(tab,title,detail){
+  return '<button class="kitchen-link" data-tab="'+esc(tab)+'"><span><strong>'+esc(title)+'</strong><small>'+esc(detail)+'</small></span><span aria-hidden="true">→</span></button>';
 }
