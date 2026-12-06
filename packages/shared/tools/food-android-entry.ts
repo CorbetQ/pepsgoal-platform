@@ -38,6 +38,7 @@ export const empty = emptyFood;
 import {
   matchFood,
   compareFood,
+  batchFood,
   planFood,
   foodReport,
   type FoodBook,
@@ -53,6 +54,8 @@ export function query(raw: string, request: string) {
         v.servings,
         v.day,
       );
+    case 'batch':
+      return batchFood(b, v.day);
     case 'prices':
       return { stores: compareFood(b, v.list) };
     case 'preview':
@@ -64,6 +67,8 @@ export function query(raw: string, request: string) {
           v.servings,
           v.budget,
           v.avoid ?? [],
+          [],
+          v.slot ?? 'soir',
         ),
       };
     case 'report':

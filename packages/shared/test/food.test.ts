@@ -7,6 +7,7 @@ import {
   matchFood,
   compareFood,
   planFood,
+  batchFood,
   foodDay,
   prorate,
   type FoodBook,
@@ -271,4 +272,28 @@ it('conserve la devise des prix historiques', () => {
       currency: 'EUR',
     }),
   ).toThrow(/devise/);
+});
+
+it('regroupe les préparations des services choisis sans changer les lots', () => {
+  let b = stocked();
+  const day = '2026-12-07',
+    prepDay = '2026-12-06',
+    recipe = b.recipes[0]!.id;
+  const proposal = planFood(b, [day], 40, 2, null, [], [], 'midi')[0]!;
+  expect(proposal.slot).toBe('midi');
+  for (const slot of ['midi', 'soir'] as const)
+    b = run(b, {
+      type: 'plan',
+      entry: { day, prepDay, recipe, slot, servings: 1, takeaway: true },
+    });
+  expect(batchFood(b, prepDay).ingredients[0]!.quantity).toBe(160000);
+  expect(batchFood(b, day).entries).toHaveLength(0);
+  expect(b.lots[0]!.remaining).toBe(125500);
+  expect(planFood(b, [day], 40, 1, null, [], [], 'midi')).toEqual([]);
+  expect(() =>
+    run(b, {
+      type: 'plan',
+      entry: { recipe, day, prepDay: '2026-12-08', slot: 'midi', servings: 1 },
+    }),
+  ).toThrow(/préparation/);
 });

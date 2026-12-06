@@ -877,6 +877,13 @@
                           "soir"
                         ]
                       },
+                      "takeaway": {
+                        "type": "boolean"
+                      },
+                      "prepDay": {
+                        "type": "string",
+                        "format": "date"
+                      },
                       "servings": {
                         "type": "integer",
                         "minimum": 1,
@@ -1555,6 +1562,14 @@
                         ]
                       }
                     }
+                  },
+                  "slot": {
+                    "enum": [
+                      "matin",
+                      "midi",
+                      "soir"
+                    ],
+                    "default": "soir"
                   }
                 },
                 "required": [
@@ -2030,6 +2045,51 @@
           },
           "409": {
             "description": "Révision différente"
+          }
+        }
+      }
+    },
+    "/households/{id}/batch": {
+      "get": {
+        "summary": "Agréger les ingrédients des repas par jour de préparation",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "query",
+            "required": true,
+            "name": "day",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Résultat JSON"
+          },
+          "400": {
+            "description": "Validation"
+          },
+          "401": {
+            "description": "Session requise"
+          },
+          "403": {
+            "description": "Action interdite"
+          },
+          "404": {
+            "description": "Ressource inaccessible"
+          },
+          "409": {
+            "description": "Conflit de révision"
           }
         }
       }

@@ -11,6 +11,7 @@ import {
   applyAllocatedFood,
   foodReport,
   compareFood,
+  batchFood,
   planFood,
   emptyFood,
   FoodMutation,
@@ -261,6 +262,7 @@ export default async function foodRoutes(app: FastifyInstance) {
     const v = z
       .object({
         days: z.array(z.string().date()).min(1).max(31),
+        slot: z.enum(['matin', 'midi', 'soir']).default('soir'),
         minutes: z.number().int().min(1).max(1440),
         servings: z.number().int().min(1).max(100),
         budget: z.number().int().nonnegative().nullable(),
@@ -309,8 +311,24 @@ export default async function foodRoutes(app: FastifyInstance) {
           v.budget,
           v.avoid,
           ranking,
+          v.slot,
         ),
       };
+    });
+  });
+  app.get(base + '/:id/batch', async (req) => {
+    const { day } = z
+      .object({ day: z.string().date() })
+      .strict()
+      .parse(req.query);
+    return sql.begin(async (tx) => {
+      const h = await permitted(
+        tx,
+        key.parse(req.params).id,
+        me(req).id,
+        false,
+      );
+      return batchFood(h.book, day);
     });
   });
   app.get(base + '/:id/report', async (req) =>

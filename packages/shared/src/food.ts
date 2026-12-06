@@ -121,6 +121,8 @@ const menu = z
     recipe: id,
     day,
     slot: z.enum(['matin', 'midi', 'soir']),
+    takeaway: z.boolean().optional(),
+    prepDay: day.optional(),
     servings: z.number().int().min(1).max(100),
   })
   .strict();
@@ -664,6 +666,10 @@ export function applyFood(
       break;
     case 'plan':
       ensure(
+        !action.entry.prepDay || action.entry.prepDay <= action.entry.day,
+        'La préparation doit précéder le repas.',
+      );
+      ensure(
         b.recipes.some((r) => r.id === action.entry.recipe),
         'Recette introuvable.',
       );
@@ -882,6 +888,7 @@ export function planFood(
   budget: number | null,
   avoid: string[] = [],
   ranking: string[] = [],
+  slot: Entry['slot'] = 'soir',
 ) {
   const remaining = new Map<string, number>();
   const rank = new Map(ranking.map((id, i) => [id, i]));
@@ -893,7 +900,7 @@ export function planFood(
     if (r) matchFood(book, r, e.servings, e.day, remaining);
   }
   for (const day of [...new Set(days)].sort()) {
-    if (book.entries.some((e) => e.day === day && e.slot === 'soir')) continue;
+    if (book.entries.some((e) => e.day === day && e.slot === slot)) continue;
     const options = book.recipes
       .filter((r) => r.minutes <= minutes && foodEligible(book, r, avoid))
       .map((recipe) => {
@@ -943,7 +950,7 @@ export function planFood(
     planned.push({
       recipe: pick.recipe.id,
       day,
-      slot: 'soir',
+      slot,
       servings,
       id: day,
       done: false,
@@ -952,6 +959,29 @@ export function planFood(
   return planned;
 }
 
+/** Quantités brutes à préparer pour une séance, sans modifier ni réserver de stock supplémentaire. */
+export function batchFood(book: FoodBook, day: string) {
+  const quantities = new Map<
+    string,
+    { product: string; unit: string; quantity: number }
+  >();
+  const entries = book.entries.filter((e) => !e.done && e.prepDay === day);
+  for (const entry of entries) {
+    const recipe = book.recipes.find((r) => r.id === entry.recipe);
+    if (!recipe) continue;
+    for (const ingredient of recipe.ingredients) {
+      const key = ingredient.product + ingredient.unit;
+      const previous = quantities.get(key)?.quantity ?? 0;
+      quantities.set(key, {
+        ...ingredient,
+        quantity:
+          previous +
+          Math.ceil((ingredient.quantity * entry.servings) / recipe.servings),
+      });
+    }
+  }
+  return { entries, ingredients: [...quantities.values()] };
+}
 export function foodReport(book: FoodBook, period: string) {
   const expense = book.spending.filter((s) => s.day.startsWith(period));
   const waste = book.movements.filter(

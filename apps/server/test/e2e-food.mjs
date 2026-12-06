@@ -53,6 +53,7 @@ const mutate = async (action) =>
 assert.equal((await read()).book.lots.length, 0);
 await call('GET', path, B, null, 404);
 await call('GET', path + '/prices?list=Courses', B, null, 404);
+await call('GET', path + '/batch?day=2026-12-06', B, null, 404);
 const line = {
   name: 'Carotte',
   quantity: 1000,
@@ -101,8 +102,9 @@ const day = new Intl.DateTimeFormat('sv-SE', {
 }).format(new Date());
 state = await mutate({
   type: 'plan',
-  entry: { recipe: state.book.recipes[0].id, day, slot: 'soir', servings: 1 },
+  entry: { recipe: state.book.recipes[0].id, day, slot: 'soir', servings: 1, takeaway:true, prepDay:day },
 });
+assert.equal((await call('GET', path+'/batch?day='+day,device)).ingredients[0].quantity,1500);
 const entry = state.book.entries[0].id;
 state = await mutate({ type: 'generate', list: 'Courses' });
 assert.equal(state.book.items[0].quantity, 500);

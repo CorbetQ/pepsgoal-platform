@@ -454,7 +454,18 @@ function draw() {
       form(
         'compare',
         'Comparer les magasins',
-        input('list', 'Liste à comparer', 'Courses'),
+        input('list', 'Liste à comparer', 'Courses') +
+          [...new Set(b.lots.map((l) => l.store).filter(Boolean))]
+            .map((store, i) =>
+              input(
+                'travel' + i,
+                'Déplacement vers ' + store + ' (€), facultatif',
+                '',
+                'text',
+                '',
+              ),
+            )
+            .join(''),
         'Afficher les prix observés',
       ) + '<section id="prices"></section>';
     html += form(
@@ -589,7 +600,7 @@ function draw() {
       html +=
         form(
           'preview',
-          'Préparer plusieurs dîners',
+          'Préparer plusieurs repas',
           input('day', 'Premier jour', today(), 'date') +
             input(
               'days',
@@ -598,8 +609,33 @@ function draw() {
               'number',
               'required min="1" max="31"',
             ) +
-            input('minutes', 'Temps maximum par dîner (min)', '30') +
-            input('servings', 'Portions par dîner', '2') +
+            select(
+              'slot',
+              'Service',
+              ['soir', 'midi', 'matin'].map((x) => [x, x]),
+            ) +
+            '<fieldset><legend>Jours à planifier</legend>' +
+            [
+              'dimanche',
+              'lundi',
+              'mardi',
+              'mercredi',
+              'jeudi',
+              'vendredi',
+              'samedi',
+            ]
+              .map(
+                (x, i) =>
+                  '<label><input type="checkbox" name="weekdays" value="' +
+                  i +
+                  '" checked> ' +
+                  x +
+                  '</label>',
+              )
+              .join('') +
+            '</fieldset>' +
+            input('minutes', 'Temps maximum par repas (min)', '30') +
+            input('servings', 'Portions par repas', '2') +
             input('budget', 'Budget total (€), facultatif', '', 'text', '') +
             allergyInput('avoid', 'Allergènes à éviter pour cet aperçu') +
             '<small>En cas de filtre, les étiquettes inconnues excluent la recette. Vérifiez les emballages et les contaminations croisées.</small>' +
@@ -629,14 +665,29 @@ function draw() {
             'Service',
             ['matin', 'midi', 'soir'].map((s) => [s, s]),
           ) +
-          input('servings', 'Portions', '1', 'number', 'required min="1"'),
+          input('servings', 'Portions', '1', 'number', 'required min="1"') +
+          prepFields(),
         'Planifier',
       );
+    if (b.entries.some((e) => e.prepDay && !e.done))
+      html +=
+        form(
+          'batch',
+          'Préparation groupée',
+          input('day', 'Jour de préparation', today(), 'date'),
+          'Voir les ingrédients',
+        ) + '<section id="batchResult"></section>';
     for (const e of b.entries.filter((x) => !x.done)) {
       const r = b.recipes.find((x) => x.id === e.recipe);
       html += form(
         'meal-' + e.id,
-        esc(r.name) + ' · ' + esc(e.day) + ' · ' + esc(e.slot),
+        esc(r.name) +
+          ' · ' +
+          esc(e.day) +
+          ' · ' +
+          esc(e.slot) +
+          (e.takeaway ? ' · à emporter' : '') +
+          (e.prepDay ? ' · préparation ' + esc(e.prepDay) : ''),
         r.ingredients
           .map((i, n) =>
             input(
@@ -1008,15 +1059,29 @@ async function submit(form) {
       );
       document.querySelector('#prices').innerHTML =
         stores
-          .map((store) =>
-            card(
+          .map((store) => {
+            const index = [
+              ...new Set(
+                snapshot.book.lots.map((l) => l.store).filter(Boolean),
+              ),
+            ].indexOf(store.store);
+            const travel = s('travel' + index) ? cent('travel' + index) : null;
+            return card(
               store.store,
               empty(
                 store.covered +
                   ' / ' +
                   store.total +
                   ' articles chiffrés · sous-total ' +
-                  money(store.subtotal),
+                  money(store.subtotal) +
+                  (travel === null
+                    ? ''
+                    : store.subtotal === null || store.covered !== store.total
+                      ? ' · déplacement ' +
+                        money(travel) +
+                        ' · panier incomplet'
+                      : ' · avec déplacement ' +
+                        money(store.subtotal + travel)),
               ) +
                 store.rows
                   .map((r) =>
@@ -1027,9 +1092,24 @@ async function submit(form) {
                     ),
                   )
                   .join(''),
+            );
+          })
+          .join('') || empty('Aucun prix observé pour le moment.');
+      return;
+    }
+    case 'batch': {
+      const result = await api(
+        path + '/' + snapshot.id + '/batch?day=' + encodeURIComponent(s('day')),
+      );
+      document.querySelector('#batchResult').innerHTML =
+        result.ingredients
+          .map((i) =>
+            row(
+              snapshot.book.products.find((p) => p.id === i.product).name,
+              i.quantity / 1000 + ' ' + i.unit,
             ),
           )
-          .join('') || empty('Aucun prix observé pour le moment.');
+          .join('') || empty('Aucun repas à préparer ce jour.');
       return;
     }
     case 'preview': {
@@ -1046,7 +1126,12 @@ async function submit(form) {
       const result = await api(path + '/' + snapshot.id + '/menu-preview', {
         avoid: v.getAll('avoid'),
         ...(s('ai') ? { ai: { consent: true, preference: s('ai') } } : {}),
-        days,
+        days: days.filter((d) =>
+          v
+            .getAll('weekdays')
+            .includes(String(new Date(d + 'T12:00Z').getUTCDay())),
+        ),
+        slot: s('slot'),
         minutes: num('minutes'),
         servings: num('servings'),
         budget: s('budget') ? cent('budget') : null,
@@ -1073,8 +1158,17 @@ async function submit(form) {
                   .map((r) => [r.id, r.name]),
               ]) +
                 input('day', 'Jour', e.day, 'date') +
-                input('servings', 'Portions', e.servings),
-              'Confirmer ce dîner',
+                input('servings', 'Portions', e.servings) +
+                select(
+                  'slot',
+                  'Service',
+                  [
+                    e.slot,
+                    ...['matin', 'midi', 'soir'].filter((x) => x !== e.slot),
+                  ].map((x) => [x, x]),
+                ) +
+                prepFields(),
+              'Confirmer ce repas',
             ),
           )
           .join('') || empty('Aucune proposition pour ces contraintes.');
@@ -1145,6 +1239,8 @@ async function submit(form) {
           recipe: s('recipe'),
           day: s('day'),
           slot: s('slot'),
+          takeaway: v.has('takeaway'),
+          ...(s('prepDay') ? { prepDay: s('prepDay') } : {}),
           servings: num('servings'),
         },
       });
@@ -1200,7 +1296,9 @@ async function submit(form) {
       entry: {
         recipe: s('recipe'),
         day: s('day'),
-        slot: 'soir',
+        slot: s('slot'),
+        takeaway: v.has('takeaway'),
+        ...(s('prepDay') ? { prepDay: s('prepDay') } : {}),
         servings: num('servings'),
       },
     });
@@ -1531,3 +1629,10 @@ load().catch((e) => {
   if (e.status !== 401)
     message.textContent = 'Connexion au service indisponible.';
 });
+
+function prepFields() {
+  return (
+    '<label><span><input type="checkbox" name="takeaway"> Repas à emporter</span></label>' +
+    input('prepDay', 'Préparation groupée le (facultatif)', '', 'date', '')
+  );
+}
