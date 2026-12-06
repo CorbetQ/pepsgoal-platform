@@ -42,6 +42,11 @@ try {
   } else {
     add(summary, 'p', preferences.homeSummary ? 'Aucun dossier à résumer.' : 'Le partage du résumé est désactivé dans les paramètres de PepsHome.');
   }
+  if (data.food) {
+    add(summary, 'h2', 'Mon alimentation');
+    add(summary, 'p', data.food.priority+' lots prioritaires · '+data.food.remaining+' articles à prendre');
+    add(summary, 'p', data.food.confirmedCents==null?'Dépenses incomplètes':new Intl.NumberFormat('fr',{style:'currency',currency:'EUR'}).format(data.food.confirmedCents/100)+' confirmés ce mois-ci');
+  }
   status.textContent = '';
 } catch (error) {
   status.textContent = error.message;

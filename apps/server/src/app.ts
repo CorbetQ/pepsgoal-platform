@@ -1,3 +1,6 @@
+import foodRoutes from './routes/food.js';
+import suiteRoutes from './routes/suite.js';
+import {requireHomeUser} from './routes/home-session.js';
 import path from 'node:path';
 import { mkdirSync } from 'node:fs';
 import Fastify, { type FastifyError } from 'fastify';
@@ -9,7 +12,7 @@ import fastifyStatic from '@fastify/static';
 import { ZodError } from 'zod';
 import { corsOrigins, env } from './env.js';
 import { HttpError } from './lib/errors.js';
-import pepsidRoutes from './routes/pepsid.js';
+import pepsidRoutes,{foodSso} from './routes/pepsid.js';
 import homeSession from './routes/home-session.js';
 import homeRoutes from './routes/home.js';
 import authRoutes from './routes/auth.js';
@@ -37,7 +40,7 @@ export async function buildApp() {
 
   await app.register(helmet, { crossOriginResourcePolicy: { policy: 'cross-origin' } });
   // Les applications mobiles n'envoient pas d'en-tête Origin : seules les origines web sont filtrées
-  await app.register(cors, { origin: (origin, cb) => cb(null, !origin || corsOrigins.includes(origin)), credentials: env.HOME_ENABLED });
+  await app.register(cors, { origin: (origin, cb) => cb(null, !origin || corsOrigins.includes(origin)), credentials: env.HOME_ENABLED || env.FOOD_ENABLED });
   await app.register(rateLimit, { max: 300, timeWindow: '1 minute' });
   await app.register(multipart, { limits: { fileSize: 10 * 1024 * 1024, files: 1 } });
   const mediaDir = path.resolve(env.MEDIA_DIR);
@@ -60,7 +63,20 @@ export async function buildApp() {
     return reply.status(500).send({ error: 'server', message: 'Erreur interne, réessaie plus tard.' });
   });
 
-  if (env.HOME_ENABLED) { await app.register(pepsidRoutes); await app.register(homeSession); await app.register(homeRoutes); }
+  if (env.HOME_ENABLED || env.FOOD_ENABLED) {
+    await app.register(pepsidRoutes);
+    await app.register(homeSession);
+    await app.register(async suite => {
+      suite.addHook('preHandler', requireHomeUser);
+      suite.addHook('onSend',async(_,r)=>{r.header('Cache-Control','no-store')});
+      await suite.register(suiteRoutes);
+    });
+  }
+  if (env.HOME_ENABLED) await app.register(homeRoutes);
+  if (env.FOOD_ENABLED) {
+    app.get('/v1/food/status',async()=>({schemaVersion:1,sso:foodSso}));
+    await app.register(foodRoutes);
+  }
   for (const routes of [authRoutes, meRoutes, syncRoutes, friendRoutes, feedRoutes, storyRoutes, messageRoutes, groupRoutes, pushRoutes, weatherRoutes, challengeRoutes, leagueRoutes, contentRoutes, creatorRoutes, e2eRoutes, miscRoutes, adminRoutes]) {
     await app.register(routes);
   }

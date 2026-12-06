@@ -92,7 +92,8 @@ for (const f of fonts) copyFileSync(f.file, path.join(dist, 'fonts', f.name));
 writeFileSync(path.join(dist, 'index.html'), page({ platform: 'web', fonts, fontUrl: f => `/fonts/${f.name}` }));
 const homeDist = path.join(dist, 'home');
 cpSync(path.join(here, 'src/home'), homeDist, { recursive: true });
-if (process.env.HOME_ENABLED === 'true') {
+if (process.env.FOOD_ENABLED === 'true') cpSync(path.join(here,'src/food'), path.join(dist,'food'), {recursive:true});
+if (process.env.HOME_ENABLED === 'true' || process.env.FOOD_ENABLED === 'true') {
   cpSync(path.join(here, 'src/suite'), path.join(dist, 'suite'), {recursive: true});
   writeFileSync(path.join(homeDist, 'config.js'), 'export const apiOrigin = ' + JSON.stringify(API) + ';\n');
 }

@@ -141,6 +141,20 @@
       "when": 1796459097536,
       "tag": "0019_home_history",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796500000000,
+      "tag": "0020_food",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796500001000,
+      "tag": "0021_food_goals",
+      "breakpoints": true
     }
   ]
 }

@@ -201,3 +201,7 @@ L'application Android est réécrite en natif (Kotlin, Jetpack Compose) dans le 
 
 ## 1.0.0 (10 octobre 2026)
 - Première version.
+
+## PepsFood 0.1.0 — branche de développement
+
+Module Fastify Food, migrations additives 0020 et 0021, moteur partagé de stock et de repas, web responsive et consentement au résumé Suite. Les clients Food utilisent les identités Goal et les sessions PepsID existantes. Le flag FOOD_ENABLED contrôle l’activation.

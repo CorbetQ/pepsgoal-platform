@@ -3,7 +3,6 @@ import homeGoalRoutes from './home-goals.js';
 import {reconcileHomeGoals} from '../lib/home-events.js';
 import connectionRoutes from './home-connections.js';
 import fileRoutes from './home-files.js';
-import suiteRoutes from './suite.js';
 import memberRoutes,{resolveOwner} from './home-members.js';
 import bookRoutes from './home-book.js';
 import type { FastifyInstance } from 'fastify';
@@ -25,7 +24,6 @@ export default async function homeRoutes(app: FastifyInstance) {
   await app.register(connectionRoutes);
   await app.register(bookRoutes);
   await app.register(fileRoutes);
-  await app.register(suiteRoutes);
   await app.register(accountRoutes);
   const path = '/v1/home/properties';
   app.get("/v1/home/me",async req=>({id:me(req).id}));

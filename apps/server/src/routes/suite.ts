@@ -1,3 +1,5 @@
+import {env} from '../env.js';
+import {foodSummary} from './food.js';
 import type {FastifyInstance} from 'fastify';
 import {z} from 'zod';
 import {me} from '../lib/guards.js';
@@ -5,8 +7,8 @@ import {sql} from '../db/client.js';
 
 const registry=[
   {id:'goal',status:'available',scopes:[]},
-  {id:'home',status:'available',scopes:['home.summary']},
-  {id:'food',status:'unavailable',scopes:[]},
+  {id:'home',status:env.HOME_ENABLED?'available':'unavailable',scopes:['home.summary']},
+  {id:'food',status:env.FOOD_ENABLED?'available':'unavailable',scopes:env.FOOD_ENABLED?['food.summary']:[]},
   {id:'budget',status:'unavailable',scopes:[]},
   {id:'mobility',status:'unavailable',scopes:[]}
 ];
@@ -25,7 +27,8 @@ export default async function suiteRoutes(app:FastifyInstance) {
   app.get('/v1/suite/summary',async req=>{
     const owner=me(req).id;
     const [prefs]=await sql`select home_summary from suite_preferences where owner_id=${owner}`;
-    if(!prefs?.home_summary) return {home:null,food:null};
+    const food=env.FOOD_ENABLED?await foodSummary(owner):null;
+    if(!env.HOME_ENABLED || !prefs?.home_summary) return {home:null,food};
     const [result]=await sql`with entries as(select r,p.id as property,timezone(p.zone,now())::date as today from home_books b
       join home_properties p on (p.owner_id,p.id)=(b.owner_id,b.property_id)
       cross join lateral jsonb_array_elements(b.records) r where b.owner_id=${owner} and not p.archived), active as (
@@ -51,6 +54,6 @@ export default async function suiteRoutes(app:FastifyInstance) {
     where previous is not null and (previous->>'day')::date>=date_trunc('month',s.today)
     and (d->>'day')::date<=s.today and (d->>'change') is distinct from 'Remplacement du compteur'
     group by m.r->'data'->>'unit' order by unit`;
-    return {home:result?.updatedAt?{...result,consumption}:null,food:null};
+    return {home:result?.updatedAt?{...result,consumption}:null,food};
   });
 }

@@ -39,5 +39,17 @@ try{
  const exchange={flow:f.flow,idToken:await sign(cfg.androidId,f.nonce)};
  const mobile=await post('/v1/pepsid/mobile/exchange',exchange);assert.equal(mobile.status,200);assert.equal((await mobile.json()).user.id,u.user.id);
  assert.equal((await post('/v1/pepsid/mobile/exchange',exchange)).status,401);
+ if(cfg.foodAndroidId && cfg.foodReturnUrl){
+  const first=await fetch(new URL('/v1/pepsid/authorize?app=food',api),{redirect:'manual'});
+  assert.equal(first.status,302);auth=new URL(first.headers.get('location'));
+  cb.searchParams.set('state',auth.searchParams.get('state'));
+  const back=await fetch(cb,{redirect:'manual',headers:{cookie:first.headers.get('set-cookie').split(';')[0]}});
+  assert.equal(new URL(back.headers.get('location')).pathname,new URL(cfg.foodReturnUrl).pathname);
+  const mobileFlow=async()=>(await (await post('/v1/pepsid/mobile/start',{app:'food'})).json());
+  const wrong=await mobileFlow();assert.equal((await post('/v1/pepsid/mobile/exchange',{flow:wrong.flow,idToken:await sign(cfg.androidId,wrong.nonce)})).status,401);
+  const food=await mobileFlow();assert.equal(food.clientId,cfg.foodAndroidId);
+  const accepted=await post('/v1/pepsid/mobile/exchange',{flow:food.flow,idToken:await sign(food.clientId,food.nonce)});
+  assert.equal(accepted.status,200);assert.equal((await accepted.json()).user.id,u.user.id);
+ }
  console.log('OIDC local TLS : PKCE S256, state, nonce, signature, compte existant, session navigateur et échange Android à usage unique validés.');
 }finally{mock.close();await sql.end();}

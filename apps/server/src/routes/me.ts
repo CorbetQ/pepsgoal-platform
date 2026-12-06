@@ -85,6 +85,7 @@ export default async function meRoutes(app: FastifyInstance) {
     const home=env.HOME_ENABLED?await sql`select p.id,p.name,p.zone,p.contract_end::text as "contractEnd",p.inspections,
       coalesce(b.records,'[]') as records from home_properties p left join home_books b
       on (p.owner_id,p.id)=(b.owner_id,b.property_id) where p.owner_id=${id}`:undefined;
-    return { ...(home && {home}), exportedAt: new Date().toISOString(), profile: u, goals: goals.map(toGoal), checkins: checkins.map(toCheckin), posts, messages };
+    const food=env.FOOD_ENABLED?await sql`select id,version,book,updated_at from food_households where owner_id=${id}`:undefined;
+    return { ...(food && {food}), ...(home && {home}), exportedAt: new Date().toISOString(), profile: u, goals: goals.map(toGoal), checkins: checkins.map(toCheckin), posts, messages };
   });
 }

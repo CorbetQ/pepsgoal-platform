@@ -1,0 +1,1860 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "PepsFood",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "/v1/food"
+    }
+  ],
+  "security": [
+    {
+      "bearer": []
+    },
+    {
+      "session": []
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "type": "http",
+        "scheme": "bearer"
+      },
+      "session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "ph_access"
+      }
+    },
+    "schemas": {
+      "Mutation": {
+        "type": "object",
+        "properties": {
+          "opId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "allocated": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 2048
+          },
+          "action": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "const": "purchase"
+                  },
+                  "line": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 140
+                      },
+                      "gtin": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^(?:\\d{8}|\\d{12,14})$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "brand": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 140
+                      },
+                      "location": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 140
+                      },
+                      "unit": {
+                        "type": "string",
+                        "enum": [
+                          "g",
+                          "kg",
+                          "ml",
+                          "cl",
+                          "l",
+                          "pièce"
+                        ]
+                      },
+                      "quantity": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 1000000000
+                      },
+                      "expiry": {
+                        "type": "string",
+                        "enum": [
+                          "DLC",
+                          "DDM",
+                          "inconnue"
+                        ]
+                      },
+                      "date": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "price": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100000000
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "store": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 140
+                      },
+                      "promo": {
+                        "type": "boolean"
+                      },
+                      "category": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 140
+                      },
+                      "bought": {
+                        "type": "string",
+                        "format": "date"
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "gtin",
+                      "location",
+                      "unit",
+                      "quantity",
+                      "expiry",
+                      "date",
+                      "price"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "type",
+                  "line"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "const": "import"
+                  },
+                  "fingerprint": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "lines": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 140
+                        },
+                        "gtin": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^(?:\\d{8}|\\d{12,14})$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "brand": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 140
+                        },
+                        "location": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 140
+                        },
+                        "unit": {
+                          "type": "string",
+                          "enum": [
+                            "g",
+                            "ml",
+                            "pièce"
+                          ]
+                        },
+                        "quantity": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 1000000000
+                        },
+                        "expiry": {
+                          "type": "string",
+                          "enum": [
+                            "DLC",
+                            "DDM",
+                            "inconnue"
+                          ]
+                        },
+                        "date": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "price": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100000000
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "store": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 140
+                        },
+                        "promo": {
+                          "type": "boolean"
+                        },
+                        "category": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 140
+                        },
+                        "bought": {
+                          "type": "string",
+                          "format": "date"
+                        },
+                        "remaining": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1000000000
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "gtin",
+                        "location",
+                        "unit",
+                        "quantity",
+                        "expiry",
+                        "date",
+                        "price",
+                        "remaining"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "minItems": 1,
+                    "maxItems": 500
+                  }
+                },
+                "required": [
+                  "type",
+                  "fingerprint",
+                  "lines"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "const": "receipt"
+                  },
+                  "fingerprint": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "transaction": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 140
+                  },
+                  "day": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "total": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000000
+                  },
+                  "discount": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000000
+                  },
+                  "other": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000000
+                  },
+                  "lines": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 140
+                        },
+                        "gtin": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^(?:\\d{8}|\\d{12,14})$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "brand": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 140
+                        },
+                        "location": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 140
+                        },
+                        "unit": {
+                          "type": "string",
+                          "enum": [
+                            "g",
+                            "kg",
+                            "ml",
+                            "cl",
+                            "l",
+                            "pièce"
+                          ]
+                        },
+                        "quantity": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 1000000000
+                        },
+                        "expiry": {
+                          "type": "string",
+                          "enum": [
+                            "DLC",
+                            "DDM",
+                            "inconnue"
+                          ]
+                        },
+                        "date": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "price": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100000000
+                        },
+                        "store": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 140
+                        },
+                        "promo": {
+                          "type": "boolean"
+                        },
+                        "category": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 140
+                        },
+                        "bought": {
+                          "type": "string",
+                          "format": "date"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "gtin",
+                        "location",
+                        "unit",
+                        "quantity",
+                        "expiry",
+                        "date",
+                        "price"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "minItems": 1,
+                    "maxItems": 120
+                  }
+                },
+                "required": [
+                  "type",
+                  "fingerprint",
+                  "transaction",
+                  "day",
+                  "total",
+                  "discount",
+                  "other",
+                  "lines"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "const": "householdPurchase"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 140
+                  },
+                  "count": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 999999
+                  },
+                  "price": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 100000000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "store": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 140
+                  },
+                  "home": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "type",
+                  "name",
+                  "count",
+                  "price",
+                  "home"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "const": "threshold"
+                  },
+                  "product": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "unit": {
+                    "type": "string",
+                    "enum": [
+                      "g",
+                      "ml",
+                      "pièce"
+                    ]
+                  },
+                  "quantity": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000000
+                  }
+                },
+                "required": [
+                  "type",
+                  "product",
+                  "unit",
+                  "quantity"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "const": "move"
+                  },
+                  "lot": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "consommation",
+                      "perte",
+                      "transfert",
+                      "congélation",
+                      "ouverture",
+                      "décongélation",
+                      "correction"
+                    ]
+                  },
+                  "quantity": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1000000000
+                  },
+                  "location": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 140
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 140
+                  }
+                },
+                "required": [
+                  "type",
+                  "lot",
+                  "kind",
+                  "quantity"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "const": "recipe"
+                  },
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "recipe": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 140
+                      },
+                      "servings": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 100
+                      },
+                      "ingredients": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "product": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "quantity": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 1000000000
+                            },
+                            "unit": {
+                              "type": "string",
+                              "enum": [
+                                "g",
+                                "kg",
+                                "ml",
+                                "cl",
+                                "l",
+                                "pièce"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "product",
+                            "quantity",
+                            "unit"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "minItems": 1,
+                        "maxItems": 80
+                      },
+                      "steps": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 1000
+                        },
+                        "minItems": 1,
+                        "maxItems": 100
+                      },
+                      "minutes": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 1440
+                      },
+                      "tags": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 140
+                        },
+                        "maxItems": 12
+                      },
+                      "equipment": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 140
+                        },
+                        "maxItems": 12
+                      },
+                      "favorite": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "servings",
+                      "ingredients",
+                      "steps",
+                      "minutes"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "type",
+                  "recipe"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "const": "removeRecipe"
+                  },
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "type",
+                  "id"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "const": "plan"
+                  },
+                  "entry": {
+                    "type": "object",
+                    "properties": {
+                      "recipe": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "day": {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      "slot": {
+                        "type": "string",
+                        "enum": [
+                          "matin",
+                          "midi",
+                          "soir"
+                        ]
+                      },
+                      "servings": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 100
+                      }
+                    },
+                    "required": [
+                      "recipe",
+                      "day",
+                      "slot",
+                      "servings"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "type",
+                  "entry"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "const": "unplan"
+                  },
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "type",
+                  "id"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "const": "complete"
+                  },
+                  "entry": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "used": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "product": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "quantity": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 1000000000
+                        },
+                        "unit": {
+                          "type": "string",
+                          "enum": [
+                            "g",
+                            "kg",
+                            "ml",
+                            "cl",
+                            "l",
+                            "pièce"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "product",
+                        "quantity",
+                        "unit"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "minItems": 1,
+                    "maxItems": 80
+                  },
+                  "leftover": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 140
+                      },
+                      "gtin": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^(?:\\d{8}|\\d{12,14})$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "brand": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 140
+                      },
+                      "location": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 140
+                      },
+                      "unit": {
+                        "type": "string",
+                        "enum": [
+                          "g",
+                          "kg",
+                          "ml",
+                          "cl",
+                          "l",
+                          "pièce"
+                        ]
+                      },
+                      "quantity": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 1000000000
+                      },
+                      "expiry": {
+                        "type": "string",
+                        "enum": [
+                          "DLC",
+                          "DDM",
+                          "inconnue"
+                        ]
+                      },
+                      "date": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "price": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100000000
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "store": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 140
+                      },
+                      "promo": {
+                        "type": "boolean"
+                      },
+                      "category": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 140
+                      },
+                      "bought": {
+                        "type": "string",
+                        "format": "date"
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "gtin",
+                      "location",
+                      "unit",
+                      "quantity",
+                      "expiry",
+                      "date",
+                      "price"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "type",
+                  "entry",
+                  "used"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "const": "reverse"
+                  },
+                  "meal": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "type",
+                  "meal"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "const": "generate"
+                  },
+                  "list": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 140
+                  }
+                },
+                "required": [
+                  "type",
+                  "list"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "const": "item"
+                  },
+                  "item": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 140
+                      },
+                      "quantity": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 1000000000
+                      },
+                      "unit": {
+                        "type": "string",
+                        "enum": [
+                          "g",
+                          "kg",
+                          "ml",
+                          "cl",
+                          "l",
+                          "pièce"
+                        ]
+                      },
+                      "list": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 140
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "quantity",
+                      "unit",
+                      "list"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "type",
+                  "item"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "const": "check"
+                  },
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "checked": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "type",
+                  "id",
+                  "checked"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "const": "preferences"
+                  },
+                  "summary": {
+                    "type": "boolean"
+                  },
+                  "zone": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "type",
+                  "summary",
+                  "zone"
+                ],
+                "additionalProperties": false
+              }
+            ],
+            "discriminator": {
+              "propertyName": "type"
+            }
+          }
+        },
+        "required": [
+          "opId",
+          "version",
+          "action"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "paths": {
+    "/status": {
+      "get": {
+        "summary": "Capacités Food et SSO",
+        "parameters": [],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Résultat JSON"
+          },
+          "400": {
+            "description": "Validation"
+          },
+          "401": {
+            "description": "Session requise"
+          },
+          "403": {
+            "description": "Action interdite"
+          },
+          "404": {
+            "description": "Ressource inaccessible"
+          },
+          "409": {
+            "description": "Conflit de révision"
+          }
+        }
+      }
+    },
+    "/goals": {
+      "get": {
+        "summary": "Objectifs privés pouvant recevoir une progression",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Résultat JSON"
+          },
+          "400": {
+            "description": "Validation"
+          },
+          "401": {
+            "description": "Session requise"
+          },
+          "403": {
+            "description": "Action interdite"
+          },
+          "404": {
+            "description": "Ressource inaccessible"
+          },
+          "409": {
+            "description": "Conflit de révision"
+          }
+        }
+      }
+    },
+    "/lookup/{gtin}": {
+      "get": {
+        "summary": "Catalogue Open Food Facts",
+        "parameters": [
+          {
+            "name": "gtin",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Résultat JSON"
+          },
+          "400": {
+            "description": "Validation"
+          },
+          "401": {
+            "description": "Session requise"
+          },
+          "403": {
+            "description": "Action interdite"
+          },
+          "404": {
+            "description": "Ressource inaccessible"
+          },
+          "409": {
+            "description": "Conflit de révision"
+          }
+        }
+      }
+    },
+    "/households": {
+      "get": {
+        "summary": "Foyer personnel et invitations",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Résultat JSON"
+          },
+          "400": {
+            "description": "Validation"
+          },
+          "401": {
+            "description": "Session requise"
+          },
+          "403": {
+            "description": "Action interdite"
+          },
+          "404": {
+            "description": "Ressource inaccessible"
+          },
+          "409": {
+            "description": "Conflit de révision"
+          }
+        }
+      }
+    },
+    "/households/{id}": {
+      "get": {
+        "summary": "Instantané versionné",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Résultat JSON"
+          },
+          "400": {
+            "description": "Validation"
+          },
+          "401": {
+            "description": "Session requise"
+          },
+          "403": {
+            "description": "Action interdite"
+          },
+          "404": {
+            "description": "Ressource inaccessible"
+          },
+          "409": {
+            "description": "Conflit de révision"
+          }
+        }
+      }
+    },
+    "/households/{id}/mutations": {
+      "post": {
+        "summary": "Appliquer ou rejouer une mutation",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Mutation"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Résultat JSON"
+          },
+          "400": {
+            "description": "Validation"
+          },
+          "401": {
+            "description": "Session requise"
+          },
+          "403": {
+            "description": "Action interdite"
+          },
+          "404": {
+            "description": "Ressource inaccessible"
+          },
+          "409": {
+            "description": "Conflit de révision"
+          }
+        }
+      }
+    },
+    "/households/{id}/match": {
+      "post": {
+        "summary": "Vérifier les quantités disponibles",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "recipe": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "servings": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100
+                  }
+                },
+                "required": [
+                  "recipe",
+                  "servings"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Résultat JSON"
+          },
+          "400": {
+            "description": "Validation"
+          },
+          "401": {
+            "description": "Session requise"
+          },
+          "403": {
+            "description": "Action interdite"
+          },
+          "404": {
+            "description": "Ressource inaccessible"
+          },
+          "409": {
+            "description": "Conflit de révision"
+          }
+        }
+      }
+    },
+    "/households/{id}/menu-preview": {
+      "post": {
+        "summary": "Proposer des dîners",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "days": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "date"
+                    }
+                  },
+                  "servings": {
+                    "type": "integer"
+                  },
+                  "minutes": {
+                    "type": "integer"
+                  },
+                  "budget": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "days",
+                  "servings",
+                  "minutes",
+                  "budget"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Résultat JSON"
+          },
+          "400": {
+            "description": "Validation"
+          },
+          "401": {
+            "description": "Session requise"
+          },
+          "403": {
+            "description": "Action interdite"
+          },
+          "404": {
+            "description": "Ressource inaccessible"
+          },
+          "409": {
+            "description": "Conflit de révision"
+          }
+        }
+      }
+    },
+    "/households/{id}/prices": {
+      "get": {
+        "summary": "Comparer le panier",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "list",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Résultat JSON"
+          },
+          "400": {
+            "description": "Validation"
+          },
+          "401": {
+            "description": "Session requise"
+          },
+          "403": {
+            "description": "Action interdite"
+          },
+          "404": {
+            "description": "Ressource inaccessible"
+          },
+          "409": {
+            "description": "Conflit de révision"
+          }
+        }
+      }
+    },
+    "/households/{id}/report": {
+      "get": {
+        "summary": "Bilan civil",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Résultat JSON"
+          },
+          "400": {
+            "description": "Validation"
+          },
+          "401": {
+            "description": "Session requise"
+          },
+          "403": {
+            "description": "Action interdite"
+          },
+          "404": {
+            "description": "Ressource inaccessible"
+          },
+          "409": {
+            "description": "Conflit de révision"
+          }
+        }
+      }
+    },
+    "/households/{id}/member": {
+      "put": {
+        "summary": "Inviter une personne",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "member": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "role": {
+                    "enum": [
+                      "lecture",
+                      "édition"
+                    ]
+                  }
+                },
+                "required": [
+                  "member",
+                  "role"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Résultat JSON"
+          },
+          "400": {
+            "description": "Validation"
+          },
+          "401": {
+            "description": "Session requise"
+          },
+          "403": {
+            "description": "Action interdite"
+          },
+          "404": {
+            "description": "Ressource inaccessible"
+          },
+          "409": {
+            "description": "Conflit de révision"
+          }
+        }
+      }
+    },
+    "/households/{id}/accept": {
+      "post": {
+        "summary": "Accepter une invitation",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Résultat JSON"
+          },
+          "400": {
+            "description": "Validation"
+          },
+          "401": {
+            "description": "Session requise"
+          },
+          "403": {
+            "description": "Action interdite"
+          },
+          "404": {
+            "description": "Ressource inaccessible"
+          },
+          "409": {
+            "description": "Conflit de révision"
+          }
+        }
+      }
+    },
+    "/households/{id}/member/{member}": {
+      "delete": {
+        "summary": "Retirer un accès",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "member",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Résultat JSON"
+          },
+          "400": {
+            "description": "Validation"
+          },
+          "401": {
+            "description": "Session requise"
+          },
+          "403": {
+            "description": "Action interdite"
+          },
+          "404": {
+            "description": "Ressource inaccessible"
+          },
+          "409": {
+            "description": "Conflit de révision"
+          }
+        }
+      }
+    },
+    "/households/{id}/cooking-goal": {
+      "put": {
+        "summary": "Consentement Goal",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "goal": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "goal"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Résultat JSON"
+          },
+          "400": {
+            "description": "Validation"
+          },
+          "401": {
+            "description": "Session requise"
+          },
+          "403": {
+            "description": "Action interdite"
+          },
+          "404": {
+            "description": "Ressource inaccessible"
+          },
+          "409": {
+            "description": "Conflit de révision"
+          }
+        }
+      }
+    },
+    "/households/{id}/erase": {
+      "post": {
+        "summary": "Supprimer le foyer",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "confirm": {
+                    "const": "SUPPRIMER PEPSFOOD"
+                  }
+                },
+                "required": [
+                  "confirm"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Résultat JSON"
+          },
+          "400": {
+            "description": "Validation"
+          },
+          "401": {
+            "description": "Session requise"
+          },
+          "403": {
+            "description": "Action interdite"
+          },
+          "404": {
+            "description": "Ressource inaccessible"
+          },
+          "409": {
+            "description": "Conflit de révision"
+          }
+        }
+      }
+    },
+    "/households/{id}/sync": {
+      "get": {
+        "summary": "Synchronisation par révision du foyer",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Instantané, page ou indicateur de révision inchangée"
+          },
+          "404": {
+            "description": "Foyer inaccessible"
+          },
+          "409": {
+            "description": "Révision différente"
+          }
+        }
+      }
+    },
+    "/households/{id}/resources/{kind}": {
+      "get": {
+        "summary": "Collection paginée à révision stable",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Instantané, page ou indicateur de révision inchangée"
+          },
+          "404": {
+            "description": "Foyer inaccessible"
+          },
+          "409": {
+            "description": "Révision différente"
+          }
+        }
+      }
+    }
+  }
+}
