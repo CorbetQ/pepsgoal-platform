@@ -1,3 +1,8 @@
+import {
+  categories,
+  lookupLocal,
+  createLocalRecipe,
+} from './local-assistant.js';
 import { prepareStore, readStore, forgetStore } from './store-mode.js';
 import { readLotsCSV } from './csv.js';
 import { apiOrigin } from '../home/config.js';
@@ -96,9 +101,16 @@ async function api(url, body, method = body ? 'POST' : 'GET', retry = true) {
   }
   const data = await r.json();
   if (!r.ok)
-    throw Object.assign(Error((r.status===404 && url===path) || data.error==='food_unavailable' ? 'Le foyer PepsFood est indisponible sur ce serveur.' : (data.message || 'Service indisponible.')), {
-      status: r.status,
-    });
+    throw Object.assign(
+      Error(
+        (r.status === 404 && url === path) || data.error === 'food_unavailable'
+          ? 'Le foyer PepsFood est indisponible sur ce serveur.'
+          : data.message || 'Service indisponible.',
+      ),
+      {
+        status: r.status,
+      },
+    );
   return data;
 }
 async function load(id) {
@@ -270,12 +282,32 @@ function draw() {
     }[tab] +
     '</h1>';
   if (tab === 'Accueil') {
-    const date=new Intl.DateTimeFormat('fr-FR',{weekday:'long',day:'numeric',month:'long',timeZone:b.zone}).format(new Date());
-    const items=b.items.filter(i=>!i.checked).length;
-    html='<section class="kitchen-hero"><div><p>'+esc(date)+'</p><h1>Ma cuisine</h1></div></section>';
-    html += '<div class="kitchen-actions">'+
-      kitchenLink('Stocks','Mon garde-manger',lots.length ? lots.length+' lots en stock' : 'Ajouter mon premier lot')+
-      kitchenLink('Courses','Mes courses',items ? items+' articles à prendre' : 'Préparer ma liste')+'</div>'+
+    const date = new Intl.DateTimeFormat('fr-FR', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      timeZone: b.zone,
+    }).format(new Date());
+    const items = b.items.filter((i) => !i.checked).length;
+    html =
+      '<section class="kitchen-hero"><div><p>' +
+      esc(date) +
+      '</p><h1>Ma cuisine</h1></div></section>';
+    html +=
+      '<div class="kitchen-actions">' +
+      kitchenLink(
+        'Stocks',
+        'Mon garde-manger',
+        lots.length
+          ? lots.length + ' lots en stock'
+          : 'Ajouter mon premier lot',
+      ) +
+      kitchenLink(
+        'Courses',
+        'Mes courses',
+        items ? items + ' articles à prendre' : 'Préparer ma liste',
+      ) +
+      '</div>' +
       card(
         'Dates à surveiller',
         priority.map((l) => row(l.name, describe(l))).join('') ||
@@ -299,17 +331,18 @@ function draw() {
   if (tab === 'Stocks') {
     html += form(
       'purchase',
-      'Ajouter un lot',
-      input('gtin', 'Code-barres', '', 'text', 'inputmode="numeric"') +
-        '<button type="button" class="quiet" data-action="lookup">Rechercher dans Open Food Facts</button><input type="hidden" name="image"><div id="photo"></div>' +
-        input('name', 'Produit') +
-        input('brand', 'Marque', '', 'text', '') +
-        input('category', 'Catégorie', '', 'text', '') +
-        input('bought', 'Date d’achat', today(), 'date') +
-        '<label><span><input name="promo" type="checkbox"> Prix promotionnel</span></label><div class="bar">' +
+      'Ajouter un produit',
+      input('name', 'Produit', '', 'text', 'required autocomplete="off"') +
+        '<div class="suggestions" id="local-matches"></div>' +
+        '<div class="bar">' +
         input('quantity', 'Quantité', '1') +
         units() +
         '</div>' +
+        select('category', 'Catégorie', [
+          ['', 'Automatique'],
+          ...categories.map((c) => [c, c]),
+        ]) +
+        '<details><summary>Détails facultatifs</summary>' +
         input('location', 'Espace', 'Frigo') +
         select(
           'expiry',
@@ -319,8 +352,33 @@ function draw() {
         input('date', 'Date indiquée', '', 'date', '') +
         input('price', 'Prix payé (€)', '', 'text', '') +
         input('store', 'Magasin', '', 'text', '') +
-        '<small>Catalogue externe · Open Food Facts, ODbL.</small>',
-      'Confirmer l’achat',
+        input('gtin', 'Code-barres', '', 'text', 'inputmode="numeric"') +
+        '<button type="button" class="quiet" data-action="lookup">Rechercher dans Open Food Facts</button><input type="hidden" name="image"><div id="photo"></div>' +
+        input('brand', 'Marque', '', 'text', '') +
+        input('bought', 'Date d’achat', today(), 'date') +
+        '<label><span><input name="promo" type="checkbox"> Prix promotionnel</span></label><small>Catalogue externe · Open Food Facts, ODbL.</small></details>',
+      'Ajouter au stock',
+    );
+    html += card(
+      'Mon stock',
+      lots.length
+        ? input('stockFilter', 'Chercher dans mon stock', '', 'search', '') +
+            select('stockCategory', 'Filtrer par catégorie', [
+              ['', 'Toutes les catégories'],
+              ...[
+                ...new Set(
+                  lots.map(
+                    (l) => l.category || lookupLocal({}, l.name).category,
+                  ),
+                ),
+              ]
+                .sort()
+                .map((c) => [c, c]),
+            ]) +
+            '<div id="stock-rows">' +
+            stockRows(lots, describe) +
+            '</div>'
+        : empty('Votre stock est vide.'),
     );
     if (b.products.length)
       html += form(
@@ -363,11 +421,6 @@ function draw() {
           ]),
         'Enregistrer la lecture',
       );
-    html += card(
-      'Lots disponibles',
-      lots.map((l) => row(l.name, describe(l))).join('') ||
-        empty('Votre stock est vide.'),
-    );
     if (lots.length)
       html += form(
         'move',
@@ -486,6 +539,17 @@ function draw() {
       html += card('Ma liste', empty('Aucun article à prendre.'));
   }
   if (tab === 'Recettes') {
+    html += b.products.length
+      ? '<section class="card"><h2>Cuisiner mon stock</h2>' +
+        input(
+          'wish',
+          'Envie ou plat (facultatif)',
+          '',
+          'text',
+          'placeholder="Soupe, salade, pâtes…"',
+        ) +
+        '<button type="button" data-action="draftrecipe">Proposer une recette</button><small>Suggestion calculée sur cet appareil.</small><p id="draft-note" role="status"></p></section>'
+      : '<section class="card"><h2>Cuisiner mon stock</h2><p>Ajoutez un produit pour obtenir une proposition.</p><button data-tab="Stocks">Ouvrir les stocks</button></section>';
     const ingredient = () =>
       '<div class="bar ingredient">' +
       select(
@@ -509,6 +573,7 @@ function draw() {
             'number',
             'required min="1"',
           ) +
+          '<details><summary>Tags et matériel</summary>' +
           input('tags', 'Tags séparés par des virgules', '', 'text', '') +
           input(
             'equipment',
@@ -517,9 +582,10 @@ function draw() {
             'text',
             '',
           ) +
+          '</details>' +
           ingredient() +
           '<button type="button" class="quiet" data-action="ingredient">Ajouter un ingrédient</button><label>Étapes, une par ligne<textarea name="steps" required></textarea></label>',
-        'Enregistrer',
+        'Enregistrer la recette',
       );
     html += form(
       'importrecipe',
@@ -896,7 +962,8 @@ async function submit(element) {
           ...(s('image') && element.elements.image.dataset.code === s('gtin')
             ? { image: s('image') }
             : {}),
-          ...(s('category') ? { category: s('category') } : {}),
+          category:
+            s('category') || lookupLocal(snapshot.book, s('name')).category,
           bought: s('bought'),
           promo: v.has('promo'),
           quantity: qty('quantity'),
@@ -1291,7 +1358,9 @@ async function submit(element) {
       },
     });
   if (element.id.startsWith('meal-')) {
-    const entry = snapshot.book.entries.find((e) => e.id === element.id.slice(5)),
+    const entry = snapshot.book.entries.find(
+        (e) => e.id === element.id.slice(5),
+      ),
       recipe = snapshot.book.recipes.find((r) => r.id === entry.recipe);
     return mutate({
       type: 'complete',
@@ -1373,10 +1442,60 @@ document.addEventListener('click', (e) => {
     }
     if (a === 'remove' && window.confirm('Supprimer cette recette du carnet ?'))
       await mutate({ type: 'removeRecipe', id });
-    if (a === 'editrecipe') {
-      const r = snapshot.book.recipes.find((r) => r.id === id),
+    if (a === 'pickproduct') {
+      const field = button.form.elements.name;
+      field.value = button.dataset.name;
+      field.dataset.selected = field.value;
+      button.form.elements.brand.value = button.dataset.brand || '';
+      button.form.elements.gtin.value = button.dataset.gtin || '';
+      button.form.elements.category.value = button.dataset.category;
+      document.querySelector('#local-matches').replaceChildren();
+      return;
+    }
+    if (a === 'canceldraft') {
+      draw();
+      document.querySelector('[data-action=draftrecipe]')?.focus();
+      return;
+    }
+    if (a === 'editrecipe' || a === 'draftrecipe') {
+      const drafting = a === 'draftrecipe';
+      const proposal = drafting
+        ? createLocalRecipe(
+            snapshot.book,
+            document.querySelector('[name=wish]').value,
+            2,
+            today(),
+          )
+        : null;
+      const r = drafting
+          ? proposal.recipe
+          : snapshot.book.recipes.find((r) => r.id === id),
         f = document.getElementById('recipe');
-      editing = id;
+      if (!r) {
+        document.querySelector('#draft-note').textContent =
+          proposal?.reason ||
+          'Aucune idée compatible avec les quantités et dates de ce stock. Vous pouvez écrire votre recette.';
+        return;
+      }
+      editing = drafting ? null : id;
+      if (drafting) {
+        document.querySelector('#draft-note').textContent =
+          'Brouillon à relire avant enregistrement.';
+        if (!f.querySelector('[data-action=canceldraft]')) {
+          const actions = document.createElement('div');
+          actions.className = 'bar';
+          const cancel = document.createElement('button');
+          cancel.type = 'button';
+          cancel.className = 'quiet';
+          cancel.dataset.action = 'canceldraft';
+          cancel.textContent = 'Annuler le brouillon';
+          actions.append(
+            cancel,
+            f.querySelector('button:not([type]),button[type=submit]'),
+          );
+          f.elements.name.closest('label').after(actions);
+        }
+      }
       f.closest('details').open = true;
       for (const key of ['name', 'servings', 'minutes'])
         f.elements[key].value = r[key];
@@ -1625,6 +1744,93 @@ function prepFields() {
   );
 }
 
-function kitchenLink(tab,title,detail){
-  return '<button class="kitchen-link" data-tab="'+esc(tab)+'"><span><strong>'+esc(title)+'</strong><small>'+esc(detail)+'</small></span><span aria-hidden="true">→</span></button>';
+function kitchenLink(tab, title, detail) {
+  return (
+    '<button class="kitchen-link" data-tab="' +
+    esc(tab) +
+    '"><span><strong>' +
+    esc(title) +
+    '</strong><small>' +
+    esc(detail) +
+    '</small></span><span aria-hidden="true">→</span></button>'
+  );
 }
+
+function stockRows(lots, describe) {
+  return lots
+    .map((l) =>
+      row(
+        l.name,
+        describe(l) +
+          ' · ' +
+          (l.category ||
+            lookupLocal({ products: [], lots: [] }, l.name).category),
+      ),
+    )
+    .join('');
+}
+document.addEventListener('input', (event) => {
+  const field = event.target;
+  if (field.name === 'name' && field.form?.id === 'purchase') {
+    if (field.dataset.selected && field.dataset.selected !== field.value) {
+      delete field.dataset.selected;
+      field.form.elements.brand.value = '';
+      field.form.elements.gtin.value = '';
+      field.form.elements.category.value = '';
+    }
+    const { matches, category } = lookupLocal(snapshot.book, field.value);
+    field.form.elements.category.options[0].textContent =
+      'Automatique · ' + category;
+    document.querySelector('#local-matches').innerHTML = matches
+      .map(
+        (p) =>
+          '<button type="button" class="quiet" data-action="pickproduct" data-name="' +
+          esc(p.name) +
+          '" data-gtin="' +
+          esc(p.gtin ?? '') +
+          '" data-brand="' +
+          esc(p.brand ?? '') +
+          '" data-category="' +
+          esc(p.category) +
+          '">' +
+          esc(p.name) +
+          (p.brand ? ' · ' + esc(p.brand) : '') +
+          '</button>',
+      )
+      .join('');
+  }
+  if (field.name === 'stockFilter' || field.name === 'stockCategory') {
+    const lots = snapshot.book.lots.filter((l) => l.remaining > 0);
+    const term = document.querySelector('[name=stockFilter]').value;
+    const category = document.querySelector('[name=stockCategory]').value;
+    const hits = new Set(
+      lookupLocal(snapshot.book, term)
+        .matches.filter((p) => p.id)
+        .map((p) => p.id),
+    );
+    const query = term.trim().toLocaleLowerCase('fr');
+    const filtered = lots.filter(
+      (l) =>
+        (!category ||
+          (l.category || lookupLocal({}, l.name).category) === category) &&
+        (!query ||
+          hits.has(l.product) ||
+          l.name.toLocaleLowerCase('fr').includes(query) ||
+          (l.category ?? '').toLocaleLowerCase('fr').includes(query)),
+    );
+    document.querySelector('#stock-rows').innerHTML =
+      stockRows(
+        filtered.sort((a, b) =>
+          (a.date ?? '9999').localeCompare(b.date ?? '9999'),
+        ),
+        (l) =>
+          q(l.remaining) +
+          ' ' +
+          l.unit +
+          ' · ' +
+          l.location +
+          ' · ' +
+          (l.date ? l.expiry + ' ' + l.date : 'Date inconnue'),
+      ) || empty('Aucun produit trouvé.');
+  }
+});

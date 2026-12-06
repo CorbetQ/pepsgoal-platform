@@ -301,3 +301,6 @@ summary{align-content:center}
 .brand{font-family:Georgia,serif}
 @media (prefers-color-scheme:dark){button:not(.quiet):not(.kitchen-link):not(nav button){color:#2c1e17}:root[data-accent='sauge']{--accent:#b7d7a3}}
 @media(max-width:750px){header nav{position:fixed;inset:auto 0 0;z-index:5;box-sizing:border-box;background:var(--card);border-top:1px solid var(--line);padding:6px 6px max(6px,env(safe-area-inset-bottom))} nav button{min-width:0} .identity{min-height:160px}}
+.suggestions{display:flex;flex-wrap:wrap;gap:6px}
+.suggestions:empty{display:none}
+.suggestions button{border:1px solid var(--line);border-radius:16px}

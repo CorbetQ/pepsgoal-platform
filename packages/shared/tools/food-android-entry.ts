@@ -1,3 +1,9 @@
+import {
+  lookupLocal,
+  createLocalRecipe,
+  categories,
+  inventoryCategories,
+} from '../../../apps/web/src/food/local-assistant.js';
 import { applyFood, emptyFood, FoodAction } from '../src/food';
 export function apply(
   rawBook: string,
@@ -47,6 +53,12 @@ export function query(raw: string, request: string) {
   const b: FoodBook = JSON.parse(raw),
     v = JSON.parse(request);
   switch (v.type) {
+    case 'inventoryCategories':
+      return inventoryCategories(b);
+    case 'localSearch':
+      return { ...lookupLocal(b, v.text), categories };
+    case 'localRecipe':
+      return createLocalRecipe(b, v.text, v.servings, v.day);
     case 'match':
       return matchFood(
         b,

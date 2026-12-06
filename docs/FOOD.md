@@ -90,3 +90,13 @@ L’[audit UX et le design system PepsFood](PEPSFOOD-DESIGN.md) décrivent les p
 ### Activation sur le VPS de production
 
 La configuration Compose de production active Food en l’absence de réglage. Une valeur explicite `FOOD_ENABLED=false` conserve sa priorité. Pour activer un VPS déjà à jour, lancer `sh deploy/enable-food.sh` depuis la racine du dépôt. Le script persiste le choix dans `deploy/.env`, applique la configuration au service API, puis vérifie sur api.pepsgoal.fr que le module est actif et que les foyers exigent toujours une session. Pour republier aussi le client web, lancer ensuite `sh deploy/web-build.sh`.
+
+## Assistant culinaire local
+
+Dans Stocks, saisir un nom ou un alias, choisir une suggestion, vérifier la quantité et confirmer. La catégorie proposée reste modifiable. Un libellé libre permet aussi d’ajouter un produit absent du catalogue. Le prix, le magasin, le code-barres et les dates figurent dans les détails facultatifs. Les filtres de stock utilisent le nom et la catégorie.
+
+Dans Recettes, « Proposer une recette » prépare un brouillon modifiable à partir des lots disponibles. Son enregistrement ajoute la recette au carnet. La déduction de stock intervient uniquement lors de la confirmation explicite d’un repas.
+
+Android et le web embarquent le même petit moteur dans le client. Pour la recherche, un classement par proximité des groupes de caractères retrouve noms, alias et produits du foyer. Pour les recettes, un classifieur bayésien entraîné sur de courts exemples français classe sept familles de plats. Le moteur compose ensuite quantités et étapes à partir des ingrédients reconnus. Le catalogue est générique et fini. Les DLC dépassées ou sans date et les quantités épuisées sont exclues. Une demande explicite d’exclusion alimentaire non prise en charge reçoit une explication.
+
+Aucun modèle à télécharger, aucune clé API. La génération et les suggestions de noms s’exécutent sur l’appareil. Le compte connecté continue de synchroniser les modifications confirmées selon les règles habituelles. La recherche par code-barres dans Open Food Facts reste une action réseau distincte.
