@@ -826,6 +826,7 @@ function ticketForm() {
       '<label>Lignes alimentaires · produit | quantité (pièces) | montant (€)<textarea name="lines" required></textarea></label>' +
       input('other', 'Total non alimentaire (€)', '0') +
       input('discount', 'Remise globale (€)', '0') +
+      input('vat', 'Dont TVA (€), si indiquée', '', 'text', '') +
       input('total', 'Total payé (€)') +
       '<p>Vérifiez les lignes, les remises et le total avant de confirmer.</p>',
     'Confirmer le ticket corrigé',
@@ -1189,6 +1190,7 @@ async function submit(form) {
         total: cent('total'),
         other: cent('other'),
         discount: cent('discount'),
+        ...(s('vat') ? { vat: cent('vat') } : {}),
       });
     }
   }

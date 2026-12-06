@@ -417,6 +417,11 @@
                     "minimum": 0,
                     "maximum": 100000000
                   },
+                  "vat": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000000
+                  },
                   "other": {
                     "type": "integer",
                     "minimum": 0,
@@ -796,7 +801,8 @@
                             "anyOf": [
                               {
                                 "type": "string",
-                                "maxLength": 512
+                                "maxLength": 512,
+                                "pattern": "^https:\\/\\/"
                               },
                               {
                                 "type": "null"

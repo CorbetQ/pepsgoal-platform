@@ -101,9 +101,12 @@ describe('PepsFood', () => {
       total: 299,
       fingerprint: 'a'.repeat(64),
       transaction: '001',
+      vat: 27,
     };
     const b = run(emptyFood(), c);
     expect(b.spending[0]!.cents).toBe(299);
+    expect(b.receipts[0]!.vat).toBe(27);
+    expect(() => run(emptyFood(), { ...c, vat: 300 })).toThrow(/TVA/);
     expect(() => run(b, { ...c, fingerprint: 'b'.repeat(64) })).toThrow(/déjà/);
     expect(() => run(emptyFood(), { ...c, total: 298 })).toThrow(/total/);
     expect(prorate(5, 1, 2)).toBe(3);

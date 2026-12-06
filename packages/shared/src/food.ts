@@ -67,7 +67,12 @@ const purchaseFields = z
       .url()
       .max(512)
       .refine((v) => {
-        const u = new URL(v);
+        let u: URL;
+        try {
+          u = new URL(v);
+        } catch {
+          return false;
+        }
         return (
           u.protocol === 'https:' &&
           u.hostname === 'images.openfoodfacts.org' &&
@@ -104,7 +109,7 @@ const recipe = z
           .string()
           .url()
           .max(512)
-          .refine((v) => new URL(v).protocol === 'https:')
+          .regex(/^https:\/\//i)
           .nullable(),
       })
       .strict()
@@ -175,6 +180,7 @@ export const FoodAction = z.discriminatedUnion('type', [
       day,
       total: cents,
       discount: cents,
+      vat: cents.optional(),
       other: cents,
       lines: z
         .array(purchaseFields.extend({ price: cents }).transform(canonical))
@@ -312,6 +318,7 @@ export interface FoodBook {
     total: number;
     day: string;
     discount?: number;
+    vat?: number;
     other?: number;
     lines?: Line[];
   }[];
@@ -512,6 +519,11 @@ export function applyFood(
       break;
     }
     case 'receipt': {
+      ensure(action.day <= today, 'La date du ticket est future.');
+      ensure(
+        action.vat === undefined || action.vat <= action.total,
+        'La TVA dépasse le TTC.',
+      );
       ensure(
         !b.receipts.some(
           (r) =>
@@ -544,6 +556,7 @@ export function applyFood(
         total: action.total,
         day: action.day,
         discount: action.discount,
+        ...(action.vat === undefined ? {} : { vat: action.vat }),
         other: action.other,
         lines: action.lines,
       });
