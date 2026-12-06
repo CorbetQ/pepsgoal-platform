@@ -304,3 +304,10 @@ summary{align-content:center}
 .suggestions{display:flex;flex-wrap:wrap;gap:6px}
 .suggestions:empty{display:none}
 .suggestions button{border:1px solid var(--line);border-radius:16px}
+
+#recipe-catalog summary {font-weight:700;cursor:pointer}
+#recipe-catalog .catalog-title {display:block;text-align:start;width:100%;margin-top:.7rem;overflow-wrap:anywhere}
+#recipe-catalog .catalog-check {display:flex;align-items:center;gap:.8rem;min-height:48px;cursor:pointer}
+#recipe-catalog .catalog-check input {width:1.4rem;height:1.4rem;flex:none}
+#recipe-catalog [hidden] {display:none}
+#recipe-catalog li {margin-block:.65rem}

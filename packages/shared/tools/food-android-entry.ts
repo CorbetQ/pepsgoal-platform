@@ -1,3 +1,4 @@
+import { catalogIngredients } from "../../../apps/web/src/food/catalog-ingredients.js";
 import {
   lookupLocal,
   createLocalRecipe,
@@ -53,6 +54,8 @@ export function query(raw: string, request: string) {
   const b: FoodBook = JSON.parse(raw),
     v = JSON.parse(request);
   switch (v.type) {
+    case 'catalogIngredients':
+      return { rows: catalogIngredients(v.lines) };
     case 'inventoryCategories':
       return inventoryCategories(b);
     case 'localSearch':

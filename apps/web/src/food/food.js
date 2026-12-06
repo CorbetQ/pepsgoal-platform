@@ -1,3 +1,4 @@
+import { mountCatalog } from './recipe-catalog.js';
 import {
   categories,
   lookupLocal,
@@ -87,7 +88,7 @@ async function api(url, body, method = body ? 'POST' : 'GET', retry = true) {
     },
     body: body ? JSON.stringify(body) : undefined,
   });
-  if (r.status === 401 && retry && url.startsWith(path)) {
+  if (r.status === 401 && retry && (url.startsWith(path) || url.startsWith('/v1/food/recipes'))) {
     refreshing ??= api('/v1/home/session/refresh', {}, 'POST', false)
       .catch((e) => {
         if (e.status === 400) e.status = 401;
@@ -123,24 +124,37 @@ async function load(id) {
   );
   draw();
 }
-async function mutate(action) {
+async function mutate(action, redraw = true, opId = crypto.randomUUID()) {
+  const household = snapshot.id;
   const request = {
-    opId: crypto.randomUUID(),
+    opId,
     version: snapshot.version,
     action,
   };
   const url = path + '/' + snapshot.id + '/mutations';
   try {
-    snapshot = await api(url, request);
+    const result = await api(url, request);
+    if (snapshot?.id === household) snapshot = result;
   } catch (e) {
-    if (e instanceof TypeError) snapshot = await api(url, request);
+    if (e instanceof TypeError) {
+      const result = await api(url, request);
+      if (snapshot?.id === household) snapshot = result;
+    }
     else {
-      if (e.status === 409) await load(snapshot.id);
+      if (e.status === 409 && snapshot?.id === household) {
+        if (redraw) await load(household);
+        else {
+          const latest = await api(path + '/' + household);
+          if (snapshot?.id === household) snapshot = latest;
+        }
+      }
       throw e;
     }
   }
-  draw();
-  message.textContent = 'Modification enregistrée.';
+  if (redraw && snapshot?.id === household) {
+    draw();
+    message.textContent = 'Modification enregistrée.';
+  }
 }
 function login() {
   snapshot = null;
@@ -539,6 +553,7 @@ function draw() {
       html += card('Ma liste', empty('Aucun article à prendre.'));
   }
   if (tab === 'Recettes') {
+    html += '<details class="card" id="recipe-catalog"></details>';
     html += b.products.length
       ? '<section class="card"><h2>Cuisiner mon stock</h2>' +
         input(
@@ -904,6 +919,11 @@ function draw() {
     );
   }
   screen.innerHTML = html;
+  const catalog = screen.querySelector('#recipe-catalog');
+  if (catalog) mountCatalog(catalog, api, (item, opId)=>mutate({type:'item',item},false,opId),
+    ()=>{tab='Courses'; draw(); screen.querySelector('h1')?.scrollIntoView();},
+    households.find(h=>h.id===snapshot.id)?.role !== 'lecture');
+
   const code = b.currency ?? 'EUR';
   if (code !== 'EUR') {
     for (const lab of screen.querySelectorAll('label'))
