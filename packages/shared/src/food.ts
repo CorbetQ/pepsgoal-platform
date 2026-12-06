@@ -62,6 +62,21 @@ const purchaseFields = z
     promo: z.boolean().optional(),
     category: label.optional(),
     bought: day.optional(),
+    image: z
+      .string()
+      .url()
+      .max(512)
+      .refine((v) => {
+        const u = new URL(v);
+        return (
+          u.protocol === 'https:' &&
+          u.hostname === 'images.openfoodfacts.org' &&
+          !u.username &&
+          !u.password &&
+          !u.port
+        );
+      })
+      .optional(),
   })
   .strict();
 const purchase = purchaseFields.transform(canonical);
@@ -75,6 +90,25 @@ const recipe = z
     tags: z.array(label).max(12).optional(),
     equipment: z.array(label).max(12).optional(),
     favorite: z.boolean().default(false),
+    source: z
+      .object({
+        author: label,
+        title: label,
+        license: z.enum([
+          'Création personnelle',
+          'CC0',
+          'CC BY 4.0',
+          'CC BY-SA 4.0',
+        ]),
+        url: z
+          .string()
+          .url()
+          .max(512)
+          .refine((v) => new URL(v).protocol === 'https:')
+          .nullable(),
+      })
+      .strict()
+      .optional(),
   })
   .strict();
 const menu = z
@@ -89,7 +123,34 @@ const item = z
   .object({ name: label, quantity: amount, unit: inputUnit, list: label })
   .strict()
   .transform(canonical);
+const currency = z.enum(['EUR', 'CHF', 'CAD', 'USD']);
+export const FoodAllergen = z.enum([
+  'gluten',
+  'crustacés',
+  'œufs',
+  'poissons',
+  'arachides',
+  'soja',
+  'lait',
+  'fruits à coque',
+  'céleri',
+  'moutarde',
+  'sésame',
+  'sulfites',
+  'lupin',
+  'mollusques',
+]);
+const productFacts = z
+  .object({
+    allergens: z.array(FoodAllergen).max(14).nullable(),
+    kcalPer100: z.number().min(0).max(1000).nullable(),
+    basis: z.enum(['g', 'ml']),
+  })
+  .strict();
 export const FoodAction = z.discriminatedUnion('type', [
+  z
+    .object({ type: z.literal('label'), product: id, facts: productFacts })
+    .strict(),
   z.object({ type: z.literal('purchase'), line: purchase }).strict(),
   z
     .object({
@@ -176,6 +237,7 @@ export const FoodAction = z.discriminatedUnion('type', [
   z
     .object({
       type: z.literal('preferences'),
+      currency: currency.optional(),
       summary: z.boolean(),
       zone: z.string().refine((v) => {
         try {
@@ -224,7 +286,13 @@ type Movement = {
   cost: number | null;
 };
 export interface FoodBook {
-  products: { id: string; name: string; gtin: string | null; brand?: string }[];
+  products: {
+    id: string;
+    name: string;
+    gtin: string | null;
+    brand?: string;
+    facts?: z.infer<typeof productFacts>;
+  }[];
   lots: Lot[];
   movements: Movement[];
   recipes: (z.infer<typeof recipe> & { id: string })[];
@@ -259,6 +327,7 @@ export interface FoodBook {
   spending: { day: string; cents: number | null; store: string | null }[];
   summary: boolean;
   zone: string;
+  currency?: z.infer<typeof currency>;
 }
 export function emptyFood(): FoodBook {
   return {
@@ -273,6 +342,7 @@ export function emptyFood(): FoodBook {
     spending: [],
     summary: false,
     zone: 'Europe/Paris',
+    currency: 'EUR',
   };
 }
 export function foodDay(zone: string, instant: Date) {
@@ -403,6 +473,15 @@ export function applyFood(
     );
   }
   switch (action.type) {
+    case 'label':
+      Object.assign(
+        need(
+          b.products.find((p) => p.id === action.product),
+          'Produit inconnu.',
+        ),
+        { facts: action.facts },
+      );
+      break;
     case 'purchase':
       ensure(
         !action.line.bought || action.line.bought <= today,
@@ -717,6 +796,14 @@ export function applyFood(
       ).checked = action.checked;
       break;
     case 'preferences':
+      if (action.currency && action.currency !== (b.currency ?? 'EUR')) {
+        ensure(
+          !b.spending.some((s) => s.cents !== null) &&
+            !b.lots.some((l) => l.price !== null),
+          'Choisissez la devise avant de saisir le premier prix.',
+        );
+        b.currency = action.currency;
+      }
       b.summary = action.summary;
       b.zone = action.zone;
       break;
@@ -780,8 +867,11 @@ export function planFood(
   minutes: number,
   servings: number,
   budget: number | null,
+  avoid: string[] = [],
+  ranking: string[] = [],
 ) {
   const remaining = new Map<string, number>();
+  const rank = new Map(ranking.map((id, i) => [id, i]));
   const planned: Entry[] = [];
   for (const e of book.entries
     .filter((e) => !e.done)
@@ -792,7 +882,7 @@ export function planFood(
   for (const day of [...new Set(days)].sort()) {
     if (book.entries.some((e) => e.day === day && e.slot === 'soir')) continue;
     const options = book.recipes
-      .filter((r) => r.minutes <= minutes)
+      .filter((r) => r.minutes <= minutes && foodEligible(book, r, avoid))
       .map((recipe) => {
         const reserves = new Map(remaining),
           match = matchFood(book, recipe, servings, day, reserves);
@@ -828,6 +918,8 @@ export function planFood(
         (a, b) =>
           b.coverage - a.coverage ||
           a.date.localeCompare(b.date) ||
+          (rank.get(a.recipe.id) ?? Infinity) -
+            (rank.get(b.recipe.id) ?? Infinity) ||
           a.recipe.minutes - b.recipe.minutes ||
           a.recipe.id.localeCompare(b.recipe.id),
       );
@@ -876,7 +968,7 @@ export function foodReport(book: FoodBook, period: string) {
     lost = waste.reduce((s, r) => s + (r.cost ?? 0), 0);
   return {
     period,
-    currency: 'EUR',
+    currency: book.currency ?? 'EUR',
     confirmedKnownCents: purchased,
     unknownPurchasePrices: expense.filter((r) => r.cents === null).length,
     stores: Object.fromEntries(stores),
@@ -897,9 +989,7 @@ export const FoodBudgetEvent = z
     subjectId: id,
     occurredAt: z.string().datetime(),
     correlationId: id,
-    payload: z
-      .object({ amountCents: cents, currency: z.literal('EUR') })
-      .strict(),
+    payload: z.object({ amountCents: cents, currency }).strict(),
   })
   .strict();
 
@@ -935,4 +1025,28 @@ export function applyAllocatedFood(
     'Le calcul local a changé. Vérifiez la modification.',
   );
   return result;
+}
+
+export function foodEligible(
+  b: FoodBook,
+  r: FoodBook['recipes'][number],
+  avoid: string[],
+) {
+  if (!avoid.length) return true;
+  return r.ingredients.every((i) => {
+    const facts = b.products.find((p) => p.id === i.product)?.facts;
+    return (
+      facts?.allergens != null &&
+      !facts.allergens.some((a) => avoid.includes(a))
+    );
+  });
+}
+export function foodNutrition(b: FoodBook, r: FoodBook['recipes'][number]) {
+  let kcal = 0;
+  for (const i of r.ingredients) {
+    const facts = b.products.find((p) => p.id === i.product)?.facts;
+    if (facts?.kcalPer100 == null || facts.basis !== i.unit) return null;
+    kcal += (facts.kcalPer100 * i.quantity) / 100000;
+  }
+  return Math.round(kcal / r.servings);
 }

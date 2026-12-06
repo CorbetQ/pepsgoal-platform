@@ -1,4 +1,4 @@
-import {prepareStore,readStore,forgetStore} from './store-mode.js';
+import { prepareStore, readStore, forgetStore } from './store-mode.js';
 import { readLotsCSV } from './csv.js';
 import { apiOrigin } from '../home/config.js';
 const screen = document.querySelector('#screen'),
@@ -26,7 +26,7 @@ const money = (v) =>
     ? 'Prix inconnu'
     : new Intl.NumberFormat('fr', {
         style: 'currency',
-        currency: 'EUR',
+        currency: snapshot?.book.currency ?? 'EUR',
       }).format(v / 100);
 const q = (v) =>
   new Intl.NumberFormat('fr', { maximumFractionDigits: 3 }).format(v / 1000);
@@ -37,6 +37,31 @@ function scaled(v, scale) {
   const [whole, fraction = ''] = s.split('.');
   return Number(whole + fraction.padEnd(scale, '0'));
 }
+const allergens = [
+  'gluten',
+  'crustacés',
+  'œufs',
+  'poissons',
+  'arachides',
+  'soja',
+  'lait',
+  'fruits à coque',
+  'céleri',
+  'moutarde',
+  'sésame',
+  'sulfites',
+  'lupin',
+  'mollusques',
+];
+const allergyInput = (name, title) =>
+  '<label>' +
+  title +
+  '<select multiple size="4" name="' +
+  name +
+  '">' +
+  opts(allergens.map((v) => [v, v])) +
+  '</select></label>';
+let aiAvailable = false;
 let webSso = false,
   importPreview = null,
   editing = null;
@@ -78,7 +103,9 @@ async function api(url, body, method = body ? 'POST' : 'GET', retry = true) {
 }
 async function load(id) {
   households = (await api(path)).items;
-  const saved=readStore();if(saved&&!households.some(h=>h.personal&&h.id===saved.id))forgetStore();
+  const saved = readStore();
+  if (saved && !households.some((h) => h.personal && h.id === saved.id))
+    forgetStore();
   snapshot = await api(
     path + '/' + (id ?? households.find((h) => h.personal).id),
   );
@@ -286,7 +313,7 @@ function draw() {
       'purchase',
       'Ajouter un lot',
       input('gtin', 'Code-barres', '', 'text', 'inputmode="numeric"') +
-        '<button type="button" class="quiet" data-action="lookup">Rechercher dans Open Food Facts</button>' +
+        '<button type="button" class="quiet" data-action="lookup">Rechercher dans Open Food Facts</button><input type="hidden" name="image"><div id="photo"></div>' +
         input('name', 'Produit') +
         input('brand', 'Marque', '', 'text', '') +
         input('category', 'Catégorie', '', 'text', '') +
@@ -324,6 +351,30 @@ function draw() {
           input('quantity', 'Quantité minimale, zéro pour désactiver', '1'),
         'Enregistrer le seuil',
       );
+    if (b.products.length)
+      html += form(
+        'label',
+        'Renseigner une étiquette',
+        select(
+          'product',
+          'Produit',
+          b.products.map((p) => [p.id, p.name]),
+        ) +
+          allergyInput('allergens', 'Allergènes et traces mentionnés') +
+          '<label><span><input name="reviewed" type="checkbox"> J’ai relu la liste et les mentions de traces de cette étiquette</span></label>' +
+          input(
+            'kcal',
+            'Énergie indiquée pour 100 g ou 100 ml (kcal)',
+            '',
+            'number',
+            'min="0" max="1000" step="any"',
+          ) +
+          select('basis', 'Base indiquée', [
+            ['g', '100 g'],
+            ['ml', '100 ml'],
+          ]),
+        'Enregistrer la lecture',
+      );
     html += card(
       'Lots disponibles',
       lots.map((l) => row(l.name, describe(l))).join('') ||
@@ -358,7 +409,13 @@ function draw() {
       );
   }
   if (tab === 'Courses') {
-    if(households.find(h=>h.id===snapshot.id)?.personal) html+=card('Mode magasin',empty('Enregistrer uniquement la liste sur cet appareil pour la cocher hors connexion.')+actionButton('storemode','','Enregistrer et ouvrir'));
+    if (households.find((h) => h.id === snapshot.id)?.personal)
+      html += card(
+        'Mode magasin',
+        empty(
+          'Enregistrer uniquement la liste sur cet appareil pour la cocher hors connexion.',
+        ) + actionButton('storemode', '', 'Enregistrer et ouvrir'),
+      );
     html += form(
       'item',
       'Ajouter un article',
@@ -465,6 +522,30 @@ function draw() {
           '<button type="button" class="quiet" data-action="ingredient">Ajouter un ingrédient</button><label>Étapes, une par ligne<textarea name="steps" required></textarea></label>',
         'Enregistrer',
       );
+    html += form(
+      'importrecipe',
+      'Importer une recette autorisée',
+      input(
+        'file',
+        'Fichier JSON PepsFood',
+        '',
+        'file',
+        'accept=".json,application/json" required',
+      ) +
+        '<p>Le fichier contient le nom, les étapes, les portions, la durée et les identifiants des produits du catalogue. Renseignez la source de l’original.</p>' +
+        input('author', 'Auteur') +
+        input('sourceTitle', 'Titre de la source') +
+        input('url', 'Adresse HTTPS de la source, facultative', '', 'url', '') +
+        select(
+          'license',
+          'Droits de réutilisation',
+          ['Création personnelle', 'CC0', 'CC BY 4.0', 'CC BY-SA 4.0'].map(
+            (x) => [x, x],
+          ),
+        ) +
+        '<label><span><input type="checkbox" required> J’ai vérifié ces droits.</span></label>',
+      'Importer avec attribution',
+    );
     if (!b.recipes.length)
       html += card(
         'Carnet de recettes',
@@ -489,6 +570,16 @@ function draw() {
           ) +
           actionButton('editrecipe', r.id, 'Modifier') +
           actionButton('remove', r.id, 'Supprimer') +
+          (r.source
+            ? empty(
+                r.source.author +
+                  ' · ' +
+                  r.source.title +
+                  ' · ' +
+                  r.source.license,
+              )
+            : '') +
+          actionButton('recipefile', r.id, 'Exporter la recette') +
           actionButton('match', r.id, 'Vérifier le stock') +
           '<p id="match-' +
           r.id +
@@ -509,7 +600,18 @@ function draw() {
             ) +
             input('minutes', 'Temps maximum par dîner (min)', '30') +
             input('servings', 'Portions par dîner', '2') +
-            input('budget', 'Budget total (€), facultatif', '', 'text', ''),
+            input('budget', 'Budget total (€), facultatif', '', 'text', '') +
+            allergyInput('avoid', 'Allergènes à éviter pour cet aperçu') +
+            '<small>En cas de filtre, les étiquettes inconnues excluent la recette. Vérifiez les emballages et les contaminations croisées.</small>' +
+            (aiAvailable
+              ? select('ai', 'Classement facultatif', [
+                  ['', 'Déterministe'],
+                  ['rapide', 'IA · rapidité'],
+                  ['favoris', 'IA · favoris'],
+                  ['variété', 'IA · variété'],
+                ]) +
+                '<label><span><input type="checkbox" name="aiConsent"> Autoriser cet envoi au fournisseur IA configuré : durées, favoris, nombres d’ingrédients et indices anonymes</span></label>'
+              : ''),
           'Proposer un menu',
         ) + '<section id="proposals"></section>';
     if (b.recipes.length)
@@ -660,7 +762,15 @@ function draw() {
       select('accent', 'Couleur', [
         ['terracotta', 'Terracotta'],
         ['sauge', 'Sauge'],
-      ]) + input('zone', 'Fuseau du foyer', b.zone),
+      ]) +
+        select(
+          'currency',
+          'Devise du foyer',
+          Array.from(
+            new Set([b.currency ?? 'EUR', 'EUR', 'CHF', 'CAD', 'USD']),
+          ).map((c) => [c, c]),
+        ) +
+        input('zone', 'Fuseau du foyer', b.zone),
       'Enregistrer les préférences',
     );
     html +=
@@ -687,6 +797,17 @@ function draw() {
     );
   }
   screen.innerHTML = html;
+  const code = b.currency ?? 'EUR';
+  if (code !== 'EUR') {
+    for (const lab of screen.querySelectorAll('label'))
+      for (const node of lab.childNodes) {
+        if (node.nodeType === Node.TEXT_NODE)
+          node.textContent = node.textContent.replaceAll(
+            '(€)',
+            '(' + code + ')',
+          );
+      }
+  }
 }
 function ticketForm() {
   return form(
@@ -732,6 +853,9 @@ async function submit(form) {
         line: {
           name: s('name'),
           ...(s('brand') ? { brand: s('brand') } : {}),
+          ...(s('image') && form.elements.image.dataset.code === s('gtin')
+            ? { image: s('image') }
+            : {}),
           ...(s('category') ? { category: s('category') } : {}),
           bought: s('bought'),
           promo: v.has('promo'),
@@ -743,6 +867,16 @@ async function submit(form) {
           date: s('date') || null,
           price: s('price') ? cent('price') : null,
           ...(s('store') ? { store: s('store') } : {}),
+        },
+      });
+    case 'label':
+      return mutate({
+        type: 'label',
+        product: s('product'),
+        facts: {
+          allergens: v.has('reviewed') ? v.getAll('allergens') : null,
+          kcalPer100: s('kcal') ? Number(s('kcal')) : null,
+          basis: s('basis'),
         },
       });
     case 'threshold':
@@ -799,6 +933,7 @@ async function submit(form) {
       await mutate({
         type: 'preferences',
         zone: s('zone'),
+        currency: s('currency'),
         summary: snapshot.book.summary,
       });
       localStorage.setItem('pepsfood-accent', s('accent'));
@@ -903,12 +1038,19 @@ async function submit(form) {
           date.setUTCDate(date.getUTCDate() + 1);
           return v;
         });
+      if (s('ai') && !v.has('aiConsent'))
+        throw Error(
+          'Autorisez l’envoi ou choisissez le classement déterministe.',
+        );
       const result = await api(path + '/' + snapshot.id + '/menu-preview', {
+        avoid: v.getAll('avoid'),
+        ...(s('ai') ? { ai: { consent: true, preference: s('ai') } } : {}),
         days,
         minutes: num('minutes'),
         servings: num('servings'),
         budget: s('budget') ? cent('budget') : null,
       });
+      message.textContent = 'Classement ' + result.source;
       document.querySelector('#proposals').innerHTML =
         result.entries
           .map((e) =>
@@ -923,7 +1065,10 @@ async function submit(form) {
                   snapshot.book.recipes.find((r) => r.id === e.recipe).name,
                 ],
                 ...snapshot.book.recipes
-                  .filter((r) => r.id !== e.recipe)
+                  .filter(
+                    (r) =>
+                      r.id !== e.recipe && result.eligibleIds.includes(r.id),
+                  )
                   .map((r) => [r.id, r.name]),
               ]) +
                 input('day', 'Jour', e.day, 'date') +
@@ -934,6 +1079,26 @@ async function submit(form) {
           .join('') || empty('Aucune proposition pour ces contraintes.');
       return;
     }
+    case 'importrecipe': {
+      const file = v.get('file');
+      if (!file || file.size > 150000)
+        throw Error('Fichier JSON limité à 150 Ko.');
+      const recipe = JSON.parse(await file.text());
+      if (!recipe || typeof recipe !== 'object' || Array.isArray(recipe))
+        throw Error('Recette JSON invalide.');
+      return mutate({
+        type: 'recipe',
+        recipe: {
+          ...recipe,
+          source: {
+            author: s('author'),
+            title: s('sourceTitle'),
+            license: s('license'),
+            url: s('url') || null,
+          },
+        },
+      });
+    }
     case 'recipe': {
       const original = editing;
       await mutate({
@@ -943,6 +1108,13 @@ async function submit(form) {
           name: s('name'),
           servings: num('servings'),
           minutes: num('minutes'),
+          ...(original &&
+          snapshot.book.recipes.find((r) => r.id === original)?.source
+            ? {
+                source: snapshot.book.recipes.find((r) => r.id === original)
+                  .source,
+              }
+            : {}),
           favorite:
             snapshot.book.recipes.find((r) => r.id === original)?.favorite ??
             false,
@@ -955,13 +1127,11 @@ async function submit(form) {
             .map((x) => x.trim())
             .filter(Boolean),
           steps: s('steps').split('\n').filter(Boolean),
-          ingredients: v
-            .getAll('product')
-            .map((p, i) => ({
-              product: p,
-              quantity: scaled(v.getAll('quantity')[i], 3),
-              unit: v.getAll('unit')[i],
-            })),
+          ingredients: v.getAll('product').map((p, i) => ({
+            product: p,
+            quantity: scaled(v.getAll('quantity')[i], 3),
+            unit: v.getAll('unit')[i],
+          })),
         },
       });
       editing = null;
@@ -1088,6 +1258,21 @@ document.addEventListener('click', (e) => {
     id = button.dataset.id;
   if (!a) return;
   perform(async () => {
+    if (a === 'recipefile') {
+      const { id: ignore, ...recipe } = snapshot.book.recipes.find(
+        (r) => r.id === id,
+      );
+      const url = URL.createObjectURL(
+        new Blob([JSON.stringify(recipe, null, 2)], {
+          type: 'application/json',
+        }),
+      );
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'recette-pepsfood.json';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    }
     if (a === 'favorite') {
       const { id: recipeId, ...recipe } = snapshot.book.recipes.find(
         (r) => r.id === id,
@@ -1145,7 +1330,10 @@ document.addEventListener('click', (e) => {
       await load(id);
     }
     if (a === 'refresh') await load(snapshot.id);
-    if(a==='storemode'){await prepareStore(snapshot);location.assign('./magasin.html')}
+    if (a === 'storemode') {
+      await prepareStore(snapshot);
+      location.assign('./magasin.html');
+    }
     if (a === 'logout') {
       forgetStore();
       await api('/v1/home/session/logout', {});
@@ -1160,6 +1348,9 @@ document.addEventListener('click', (e) => {
           servings: r.servings,
         });
       document.getElementById('match-' + id).textContent =
+        (v.kcalPerServing == null
+          ? 'Nutrition inconnue. '
+          : v.kcalPerServing + ' kcal estimées par portion. ') +
         v.covered +
         ' / ' +
         v.total +
@@ -1182,6 +1373,22 @@ document.addEventListener('click', (e) => {
         code = f.elements.gtin.value.trim();
       const result = await api('/v1/food/lookup/' + encodeURIComponent(code));
       if (result.name) f.elements.name.value = result.name;
+      if (result.brand) f.elements.brand.value = result.brand;
+      f.elements.image.value = result.image ?? '';
+      f.elements.image.dataset.code = code;
+      const preview = document.getElementById('photo');
+      preview.replaceChildren();
+      if (result.image) {
+        const img = document.createElement('img');
+        img.src = result.image;
+        img.alt = result.name || 'Produit scanné';
+        img.width = 100;
+        img.referrerPolicy = 'no-referrer';
+        preview.append(
+          img,
+          document.createTextNode('Open Food Facts · photo CC BY-SA 3.0'),
+        );
+      }
       message.textContent = result.name
         ? 'Produit trouvé dans Open Food Facts.'
         : 'Produit inconnu. Saisissez son nom.';
@@ -1305,8 +1512,17 @@ document.addEventListener('change', (e) => {
 login();
 api('/v1/food/status')
   .then((v) => {
+    aiAvailable = Boolean(v.ai);
     webSso = v.sso.web;
-    if (webSso && !snapshot) login();
+    if (webSso && !snapshot && !document.querySelector('#login a')) {
+      const link = document.createElement('a');
+      link.href = new URL(
+        '/v1/pepsid/authorize?app=food',
+        apiOrigin || location.origin,
+      );
+      link.textContent = 'Continuer avec PepsID';
+      document.querySelector('#login')?.append(link);
+    }
   })
   .catch(() => {});
 load().catch((e) => {

@@ -56,7 +56,16 @@ export function query(raw: string, request: string) {
     case 'prices':
       return { stores: compareFood(b, v.list) };
     case 'preview':
-      return { entries: planFood(b, v.days, v.minutes, v.servings, v.budget) };
+      return {
+        entries: planFood(
+          b,
+          v.days,
+          v.minutes,
+          v.servings,
+          v.budget,
+          v.avoid ?? [],
+        ),
+      };
     case 'report':
       return foodReport(b, v.period);
     default:

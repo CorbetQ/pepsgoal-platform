@@ -1,3 +1,5 @@
+import { rankFood, foodAiAvailable } from '../lib/food-ranking.js';
+import { FoodAllergen, foodNutrition, foodEligible } from '@pepsgoal/shared';
 import { detachFoodGoal, recordFoodEvent } from '../lib/food-events.js';
 import { HomeBook, homeChanges } from '@pepsgoal/shared';
 import { env } from '../env.js';
@@ -53,6 +55,7 @@ export async function foodSummary(owner: string) {
         l.date <= cutoff.toISOString().slice(0, 10),
     ).length,
     remaining: b.items.filter((i) => !i.checked).length,
+    currency: b.currency ?? 'EUR',
     confirmedCents: expenses.some((s) => s.cents === null)
       ? null
       : expenses.reduce((s, r) => s + (r.cents ?? 0), 0),
@@ -254,28 +257,62 @@ export default async function foodRoutes(app: FastifyInstance) {
       return { id, version, book };
     });
   });
-  app.post(base + '/:id/menu-preview', async (req) =>
-    sql.begin(async (tx) => {
-      const h = await permitted(
-        tx,
-        key.parse(req.params).id,
-        me(req).id,
-        false,
-      );
-      const v = z
-        .object({
-          days: z.array(z.string().date()).min(1).max(31),
-          minutes: z.number().int().min(1).max(1440),
-          servings: z.number().int().min(1).max(100),
-          budget: z.number().int().nonnegative().nullable(),
-        })
-        .strict()
-        .parse(req.body);
+  app.post(base + '/:id/menu-preview', async (req) => {
+    const v = z
+      .object({
+        days: z.array(z.string().date()).min(1).max(31),
+        minutes: z.number().int().min(1).max(1440),
+        servings: z.number().int().min(1).max(100),
+        budget: z.number().int().nonnegative().nullable(),
+        avoid: z.array(FoodAllergen).max(14).default([]),
+        ai: z
+          .object({
+            consent: z.literal(true),
+            preference: z.enum(['rapide', 'favoris', 'variété']),
+          })
+          .strict()
+          .optional(),
+      })
+      .strict()
+      .parse(req.body);
+    const id = key.parse(req.params).id,
+      u = me(req).id;
+    const h = await sql.begin((tx) => permitted(tx, id, u, false));
+    let ranking: string[] = [],
+      source = 'déterministe';
+    if (v.ai && foodAiAvailable) {
+      try {
+        ranking = await rankFood(h.book, v.avoid, v.minutes, v.ai.preference);
+        source = ranking.length ? 'IA + règles de stock' : 'déterministe';
+      } catch {
+        source = 'déterministe (IA indisponible)';
+      }
+    }
+    // Vérifier de nouveau les droits et la révision après un appel externe.
+    return sql.begin(async (tx) => {
+      const current = await permitted(tx, id, u, false);
+      if (current.version !== h.version)
+        throw conflict('Le stock a changé pendant le calcul.');
       return {
-        entries: planFood(h.book, v.days, v.minutes, v.servings, v.budget),
+        source,
+        eligibleIds: (current.book as FoodBook).recipes
+          .filter(
+            (r) =>
+              r.minutes <= v.minutes && foodEligible(current.book, r, v.avoid),
+          )
+          .map((r) => r.id),
+        entries: planFood(
+          current.book,
+          v.days,
+          v.minutes,
+          v.servings,
+          v.budget,
+          v.avoid,
+          ranking,
+        ),
       };
-    }),
-  );
+    });
+  });
   app.get(base + '/:id/report', async (req) =>
     sql.begin(async (tx) => {
       const h = await permitted(
@@ -322,7 +359,10 @@ export default async function foodRoutes(app: FastifyInstance) {
         .parse(req.body);
       const r = b.recipes.find((x) => x.id === recipe);
       if (!r) throw notFound();
-      return matchFood(b, r, servings, foodDay(b.zone, new Date()));
+      return {
+        ...matchFood(b, r, servings, foodDay(b.zone, new Date())),
+        kcalPerServing: foodNutrition(b, r),
+      };
     }),
   );
   app.get('/v1/food/goals', async (req) => ({

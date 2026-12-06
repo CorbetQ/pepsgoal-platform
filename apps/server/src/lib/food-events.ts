@@ -52,11 +52,11 @@ export async function recordFoodEvent(
   }
   const payload =
     action.type === 'householdPurchase'
-      ? { amountCents: action.price, currency: 'EUR' }
+      ? { amountCents: action.price, currency: book.currency??'EUR' }
       : action.type === 'purchase'
-        ? { amountCents: action.line.price, currency: 'EUR' }
+        ? { amountCents: action.line.price, currency: book.currency??'EUR' }
         : action.type === 'receipt'
-          ? { amountCents: action.total, currency: 'EUR' }
+          ? { amountCents: action.total, currency: book.currency??'EUR' }
           : {};
   const event = {
     eventId,

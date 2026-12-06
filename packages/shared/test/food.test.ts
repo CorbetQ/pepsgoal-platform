@@ -235,3 +235,37 @@ it('conserve les identifiants créés hors ligne et refuse les collisions', asyn
     /présents/,
   );
 });
+it('traite les allergènes inconnus et additionne seulement la nutrition documentée', async () => {
+  const { foodEligible, foodNutrition } = await import('../src/food.js');
+  let b = stocked();
+  const r = b.recipes[0]!,
+    product = b.products[0]!.id;
+  expect(foodEligible(b, r, ['lait'])).toBe(false);
+  expect(foodNutrition(b, r)).toBeNull();
+  b = run(b, {
+    type: 'label',
+    product,
+    facts: { allergens: ['lait'], basis: 'g', kcalPer100: 120 },
+  });
+  expect(foodEligible(b, r, ['lait'])).toBe(false);
+  expect(foodEligible(b, r, ['soja'])).toBe(true);
+  expect(foodNutrition(b, r)).toBe(96);
+});
+it('conserve la devise des prix historiques', () => {
+  let b = run(emptyFood(), {
+    type: 'preferences',
+    zone: 'Europe/Paris',
+    summary: false,
+    currency: 'CHF',
+  });
+  expect(b.currency).toBe('CHF');
+  b = run(b, { type: 'purchase', line });
+  expect(() =>
+    run(b, {
+      type: 'preferences',
+      zone: 'Europe/Paris',
+      summary: false,
+      currency: 'EUR',
+    }),
+  ).toThrow(/devise/);
+});

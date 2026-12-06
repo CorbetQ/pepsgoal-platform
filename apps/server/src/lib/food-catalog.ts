@@ -5,12 +5,14 @@ const fields = z.object({
   product_name_fr: z.string().optional(),
   product_name: z.string().optional(),
   brands: z.string().optional(),
+  image_front_small_url: z.string().optional(),
 });
 type Result = {
   gtin: string;
   name: string | null;
   brand: string | null;
   source: string;
+  image: string | null;
 };
 const cache = new Map<string, { until: number; value: Result }>();
 let start = 0,
@@ -35,7 +37,7 @@ export async function lookupFood(gtin: string): Promise<Result> {
   let response: Response;
   try {
     response = await fetch(
-      url + '?fields=product_name_fr,product_name,brands',
+      url + '?fields=product_name_fr,product_name,brands,image_front_small_url',
       {
         headers: {
           'User-Agent':
@@ -65,7 +67,12 @@ export async function lookupFood(gtin: string): Promise<Result> {
     gtin,
     name: p.product_name_fr || p.product_name || null,
     brand: p.brands || null,
-    source: 'Open Food Facts · ODbL',
+    image: p.image_front_small_url?.startsWith(
+      'https://images.openfoodfacts.org/',
+    )
+      ? p.image_front_small_url
+      : null,
+    source: 'Open Food Facts · ODbL · photos CC BY-SA 3.0',
   };
   if (cache.size >= 2048) cache.delete(cache.keys().next().value!);
   cache.set(gtin, { until: now + 86400000, value });

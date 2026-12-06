@@ -55,6 +55,84 @@
                 "type": "object",
                 "properties": {
                   "type": {
+                    "const": "label"
+                  },
+                  "product": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "facts": {
+                    "type": "object",
+                    "properties": {
+                      "allergens": {
+                        "anyOf": [
+                          {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "gluten",
+                                "crustacés",
+                                "œufs",
+                                "poissons",
+                                "arachides",
+                                "soja",
+                                "lait",
+                                "fruits à coque",
+                                "céleri",
+                                "moutarde",
+                                "sésame",
+                                "sulfites",
+                                "lupin",
+                                "mollusques"
+                              ]
+                            },
+                            "maxItems": 14
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "kcalPer100": {
+                        "anyOf": [
+                          {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1000
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "basis": {
+                        "type": "string",
+                        "enum": [
+                          "g",
+                          "ml"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "allergens",
+                      "kcalPer100",
+                      "basis"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "type",
+                  "product",
+                  "facts"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
                     "const": "purchase"
                   },
                   "line": {
@@ -149,6 +227,10 @@
                       "bought": {
                         "type": "string",
                         "format": "date"
+                      },
+                      "image": {
+                        "type": "string",
+                        "maxLength": 512
                       }
                     },
                     "required": [
@@ -271,6 +353,10 @@
                         "bought": {
                           "type": "string",
                           "format": "date"
+                        },
+                        "image": {
+                          "type": "string",
+                          "maxLength": 512
                         },
                         "remaining": {
                           "type": "integer",
@@ -423,6 +509,10 @@
                         "bought": {
                           "type": "string",
                           "format": "date"
+                        },
+                        "image": {
+                          "type": "string",
+                          "maxLength": 512
                         }
                       },
                       "required": [
@@ -679,6 +769,48 @@
                       },
                       "favorite": {
                         "type": "boolean"
+                      },
+                      "source": {
+                        "type": "object",
+                        "properties": {
+                          "author": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 140
+                          },
+                          "title": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 140
+                          },
+                          "license": {
+                            "type": "string",
+                            "enum": [
+                              "Création personnelle",
+                              "CC0",
+                              "CC BY 4.0",
+                              "CC BY-SA 4.0"
+                            ]
+                          },
+                          "url": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "maxLength": 512
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "author",
+                          "title",
+                          "license",
+                          "url"
+                        ],
+                        "additionalProperties": false
                       }
                     },
                     "required": [
@@ -915,6 +1047,10 @@
                       "bought": {
                         "type": "string",
                         "format": "date"
+                      },
+                      "image": {
+                        "type": "string",
+                        "maxLength": 512
                       }
                     },
                     "required": [
@@ -1049,6 +1185,15 @@
                 "properties": {
                   "type": {
                     "const": "preferences"
+                  },
+                  "currency": {
+                    "type": "string",
+                    "enum": [
+                      "EUR",
+                      "CHF",
+                      "CAD",
+                      "USD"
+                    ]
                   },
                   "summary": {
                     "type": "boolean"
@@ -1377,6 +1522,33 @@
                       "integer",
                       "null"
                     ]
+                  },
+                  "avoid": {
+                    "type": "array",
+                    "maxItems": 14,
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "ai": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "consent",
+                      "preference"
+                    ],
+                    "properties": {
+                      "consent": {
+                        "const": true
+                      },
+                      "preference": {
+                        "enum": [
+                          "rapide",
+                          "favoris",
+                          "variété"
+                        ]
+                      }
+                    }
                   }
                 },
                 "required": [

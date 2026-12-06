@@ -1,3 +1,4 @@
+import {foodAiAvailable} from './lib/food-ranking.js';
 import foodRoutes from './routes/food.js';
 import suiteRoutes from './routes/suite.js';
 import {requireHomeUser} from './routes/home-session.js';
@@ -74,7 +75,7 @@ export async function buildApp() {
   }
   if (env.HOME_ENABLED) await app.register(homeRoutes);
   if (env.FOOD_ENABLED) {
-    app.get('/v1/food/status',async()=>({schemaVersion:1,sso:foodSso}));
+    app.get('/v1/food/status',async()=>({schemaVersion:1,sso:foodSso,ai:foodAiAvailable}));
     await app.register(foodRoutes);
   }
   for (const routes of [authRoutes, meRoutes, syncRoutes, friendRoutes, feedRoutes, storyRoutes, messageRoutes, groupRoutes, pushRoutes, weatherRoutes, challengeRoutes, leagueRoutes, contentRoutes, creatorRoutes, e2eRoutes, miscRoutes, adminRoutes]) {
