@@ -40,6 +40,24 @@ const device = (
     password: a.password,
   })
 ).accessToken;
+const catalog = '/v1/food/recipes';
+await call('GET', catalog, null, null, 401);
+const facets = await call('GET', catalog + '/categories', A);
+assert.ok(facets.total >= 1400);
+assert.ok(facets.items.some((x) => x.category === 'Desserts' && x.count > 50));
+const search = (params) => call('GET', catalog + '?' + new URLSearchParams(params), A);
+const firstPage = await search({ q: 'chocolat', category: 'Desserts', maxMinutes: 60, limit: 1 });
+assert.equal(firstPage.nextOffset, 1);
+const [hit] = firstPage.items;
+assert.ok(hit.minutes > 0 && hit.minutes <= 60);
+assert.ok(hit.categories.includes('Desserts'));
+const secondPage = await search({ q: 'chocolat', category: 'Desserts', maxMinutes: 60, limit: 1, offset: 1 });
+assert.notEqual(secondPage.items[0].id, hit.id);
+const recipeCard = await call('GET', catalog + '/' + hit.id, A);
+assert.ok(recipeCard.ingredients.length && recipeCard.steps.length && recipeCard.license && recipeCard.url);
+assert.deepEqual(await search({ q: 'zzzzzzzzzzzz' }), { items: [], nextOffset: null });
+await call('GET', catalog + '/inconnue', A, null, 404);
+await call('GET', catalog + '?limit=0', A, null, 400);
 const basePath = '/v1/food/households',
   id = (await call('GET', basePath, A)).items[0].id,
   path = basePath + '/' + id;

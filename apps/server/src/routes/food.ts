@@ -1,3 +1,4 @@
+import foodRecipeRoutes from './food-recipes.js';
 import { rankFood, foodAiAvailable } from '../lib/food-ranking.js';
 import { FoodAllergen, foodNutrition, foodEligible } from '@pepsgoal/shared';
 import { detachFoodGoal, recordFoodEvent } from '../lib/food-events.js';
@@ -68,6 +69,7 @@ export default async function foodRoutes(app: FastifyInstance) {
   app.addHook('onSend', async (_, r) => {
     r.header('Cache-Control', 'no-store');
   });
+  await app.register(foodRecipeRoutes);
   const base = '/v1/food/households';
   app.get(
     '/v1/food/lookup/:gtin',

@@ -100,3 +100,19 @@ Dans Recettes, « Proposer une recette » prépare un brouillon modifiable à pa
 Android et le web embarquent le même petit moteur dans le client. Pour la recherche, un classement par proximité des groupes de caractères retrouve noms, alias et produits du foyer. Pour les recettes, un classifieur bayésien entraîné sur de courts exemples français classe sept familles de plats. Le moteur compose ensuite quantités et étapes à partir des ingrédients reconnus. Le catalogue est générique et fini. Les DLC dépassées ou sans date et les quantités épuisées sont exclues. Une demande explicite d’exclusion alimentaire non prise en charge reçoit une explication.
 
 Aucun modèle à télécharger, aucune clé API. La génération et les suggestions de noms s’exécutent sur l’appareil. Le compte connecté continue de synchroniser les modifications confirmées selon les règles habituelles. La recherche par code-barres dans Open Food Facts reste une action réseau distincte.
+
+## Catalogue de recettes du serveur
+
+Les migrations 0022 et 0023 installent et peuplent un catalogue partagé de 1 402 fiches en français. L’import est inclus dans l’image du serveur et s’exécute une fois au démarrage lors de la mise à jour normale de l’API. Les recettes personnelles restent dans le carnet de chaque foyer.
+
+- `GET /v1/food/recipes?q=chocolat&category=Desserts&maxMinutes=60&limit=10` recherche dans les titres, les ingrédients et les catégories. Utiliser `nextOffset` pour poursuivre. Le filtre de durée porte sur les durées renseignées.
+- `GET /v1/food/recipes/categories` renvoie le nombre de fiches et les effectifs par catégorie. Une fiche peut figurer dans plusieurs catégories.
+- `GET /v1/food/recipes/{id}` renvoie la préparation, les ingrédients, la provenance, la licence et, lorsqu’ils sont disponibles, le chef, les portions, la durée et la difficulté. Ces routes utilisent la session PepsFood.
+
+### Sources et réutilisation
+
+991 fiches proviennent du Livre de cuisine des contributeurs de Wikilivres, sous CC BY-SA 4.0. Les rubriques ingrédients et préparation ont été extraites et leur balisage converti en texte. Chaque fiche renvoie à la révision utilisée et à son historique d’auteurs. Ces adaptations sont distribuées sous la même licence. [Wikilivres](https://fr.wikibooks.org/wiki/Livre_de_cuisine) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+
+411 fiches de chefs proviennent de METRO France, sous CC BY 4.0. Les sections et les étapes ont été remises en forme. Les fiches conservent le chef lorsque la source l’indique et le lien vers la recette originale. [Jeu de données METRO France](https://huggingface.co/datasets/METRO-France/recettes-de-chefs-pour-professionnels/tree/65bc7884b290cda8aa7e7f1b13754d83e4531ace) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+
+Pour reproduire le fichier d’amorçage dans un fichier de travail, utiliser `python apps/server/tools/build-recipe-catalog.py frwikibooks-20261201-pages-articles.xml.bz2 metro_chef_recipes.json /tmp/recipes.sql`. Les empreintes SHA-256 des entrées sont respectivement `533011bdd7c1aa4ceb1d6cbf47dc5e8d8aa21f1c822d41a908ea2b1c17e46225` et `1ec140a83de5b0207b717e065f040c067007b9029bec5e8673297439439edd89`. Toute évolution du catalogue déjà déployé passe par une nouvelle migration.

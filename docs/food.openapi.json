@@ -2131,6 +2131,112 @@
           }
         }
       }
+    },
+    "/recipes": {
+      "get": {
+        "summary": "Rechercher dans le catalogue culinaire",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 160
+            }
+          },
+          {
+            "name": "maxMinutes",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10080
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Liste items et nextOffset (null sur la dernière page)"
+          },
+          "401": {
+            "description": "Session requise"
+          },
+          "400": {
+            "description": "Filtre invalide"
+          }
+        }
+      }
+    },
+    "/recipes/categories": {
+      "get": {
+        "summary": "Lister les catégories et leurs effectifs",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Nombre total de recettes et liste des catégories"
+          },
+          "401": {
+            "description": "Session requise"
+          }
+        }
+      }
+    },
+    "/recipes/{id}": {
+      "get": {
+        "summary": "Lire la fiche complète avec sa provenance",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ingrédients et préparation dans l’ordre de la source, licence et URL"
+          },
+          "401": {
+            "description": "Session requise"
+          },
+          "404": {
+            "description": "Recette introuvable"
+          }
+        }
+      }
     }
   }
 }

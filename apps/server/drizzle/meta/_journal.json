@@ -155,6 +155,20 @@
       "when": 1796500001000,
       "tag": "0021_food_goals",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796500002000,
+      "tag": "0022_food_recipe_catalog",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796500003000,
+      "tag": "0023_food_recipe_seed",
+      "breakpoints": true
     }
   ]
 }
