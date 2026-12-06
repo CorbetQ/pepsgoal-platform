@@ -1483,7 +1483,20 @@ document.addEventListener('click', (e) => {
     }
     if (a === 'canceldraft') {
       draw();
-      document.querySelector('[data-action=draftrecipe]')?.focus();
+      const propose = screen.querySelector('[data-action=draftrecipe]');
+      if (propose) {
+        const browse = document.createElement('button');
+        browse.type = 'button';
+        browse.className = 'quiet';
+        browse.textContent = 'Parcourir le catalogue';
+        browse.onclick = () => {
+          const catalog = screen.querySelector('#recipe-catalog');
+          catalog.open = true;
+          catalog.querySelector('input[type=search]').focus();
+        };
+        propose.after(browse);
+        propose.focus();
+      }
       return;
     }
     if (a === 'editrecipe' || a === 'draftrecipe') {
