@@ -35,6 +35,7 @@ services:
     env_file: .env
     environment:
       NODE_ENV: production
+      FOOD_ENABLED: "${FOOD_ENABLED:-true}"
       PORT: "8080"
       DATABASE_URL: postgres://pepsgoal:${POSTGRES_PASSWORD}@db:5432/pepsgoal
       MEDIA_DIR: /app/apps/server/media

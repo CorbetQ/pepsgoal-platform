@@ -12,7 +12,7 @@ if [ -f deploy/.env ]; then
   FOOD_ENABLED=$(printf '%s\n' "$flags" | sed -n 's/^FOOD_ENABLED=//p')
   HOME_ENABLED=$(printf '%s\n' "$flags" | sed -n 's/^HOME_ENABLED=//p')
 fi
-docker run --rm -e FOOD_ENABLED="${FOOD_ENABLED:-false}" -e HOME_ENABLED="${HOME_ENABLED:-false}" -v "$PWD":/work -w /work -e PEPSGOAL_API="$API_URL" node:20-bookworm sh -c \
+docker run --rm -e FOOD_ENABLED="${FOOD_ENABLED:-true}" -e HOME_ENABLED="${HOME_ENABLED:-false}" -v "$PWD":/work -w /work -e PEPSGOAL_API="$API_URL" node:20-bookworm sh -c \
   "npm install --no-audit --no-fund --ignore-scripts -w apps/web && node apps/web/build.mjs"
 # npm install a pu réécrire package-lock.json : on remet la version du dépôt (sinon le prochain « git pull » échoue)
 git checkout -- package-lock.json 2>/dev/null || true
