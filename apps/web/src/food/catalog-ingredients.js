@@ -32,6 +32,16 @@ export function catalogIngredients(lines) {
         name = match[3].trim();
       }
     }
+    if (!match) {
+      const count =
+        /^(\d+)\s+((?:[œo]e?ufs?|tomates?|courgettes?|carottes?|pommes?|oignons?|bananes?|citrons?|poires?)(?:\s.*)?)$/iu.exec(
+          raw,
+        );
+      if (count && Number(count[1]) > 0 && Number(count[1]) <= 1000000) {
+        name = count[2];
+        quantity = Number(count[1]) * 1000;
+      }
+    }
     if (name.length > 140) name = name.slice(0, 139).trimEnd() + '…';
     return [
       { index, raw, section, item: { name, quantity, unit, list: 'Courses' } },

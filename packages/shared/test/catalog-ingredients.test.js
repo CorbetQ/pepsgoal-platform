@@ -20,3 +20,13 @@ it('conserve les mesures sources et prépare les quantités de courses sans les 
     rows.every((r) => r.section === 'PÂTE :' && r.item.list === 'Courses'),
   ).toBe(true);
 });
+
+it('reconnaît les œufs comptés et conserve les unités ménagères écrites en toutes lettres', () => {
+  const rows = catalogIngredients(['2 œufs', '2 cuillères de farine']);
+  expect(rows[0].item).toMatchObject({
+    name: 'œufs',
+    quantity: 2000,
+    unit: 'pièce',
+  });
+  expect(rows[1].item.name).toBe('2 cuillères de farine');
+});

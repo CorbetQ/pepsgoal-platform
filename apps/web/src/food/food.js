@@ -537,7 +537,7 @@ function draw() {
           .map((i) =>
             row(
               i.name,
-              q(i.quantity) + ' ' + i.unit,
+              i.quantity === 1000 && i.unit === 'pièce' ? '' : q(i.quantity) + ' ' + i.unit,
               '<input aria-label="Dans le panier · ' +
                 esc(i.name) +
                 '" type="checkbox" data-item="' +
