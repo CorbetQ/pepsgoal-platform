@@ -884,13 +884,13 @@ function ticketForm() {
   );
 }
 const pick = (v, k) => String(v.get(k) ?? '').trim();
-async function submit(form) {
-  const v = new FormData(form),
+async function submit(element) {
+  const v = new FormData(element),
     s = (k) => pick(v, k),
     num = (k) => Number(s(k)),
     qty = (k) => scaled(s(k), 3),
     cent = (k) => scaled(s(k), 2);
-  switch (form.id) {
+  switch (element.id) {
     case 'login':
       await api('/v1/home/session/login', {
         username: s('username'),
@@ -905,7 +905,7 @@ async function submit(form) {
         line: {
           name: s('name'),
           ...(s('brand') ? { brand: s('brand') } : {}),
-          ...(s('image') && form.elements.image.dataset.code === s('gtin')
+          ...(s('image') && element.elements.image.dataset.code === s('gtin')
             ? { image: s('image') }
             : {}),
           ...(s('category') ? { category: s('category') } : {}),
@@ -1290,7 +1290,7 @@ async function submit(form) {
       });
     }
   }
-  if (form.id.startsWith('proposal-'))
+  if (element.id.startsWith('proposal-'))
     return mutate({
       type: 'plan',
       entry: {
@@ -1302,8 +1302,8 @@ async function submit(form) {
         servings: num('servings'),
       },
     });
-  if (form.id.startsWith('meal-')) {
-    const entry = snapshot.book.entries.find((e) => e.id === form.id.slice(5)),
+  if (element.id.startsWith('meal-')) {
+    const entry = snapshot.book.entries.find((e) => e.id === element.id.slice(5)),
       recipe = snapshot.book.recipes.find((r) => r.id === entry.recipe);
     return mutate({
       type: 'complete',

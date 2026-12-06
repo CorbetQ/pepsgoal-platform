@@ -42,6 +42,8 @@ python3 -m http.server 8767 --directory apps/web/dist
 
 Ouvrir http://localhost:8767/food/ avec le port effectif de l’API dans PEPSGOAL_API et l’origine web dans CORS_ORIGINS. En hébergement, utiliser HTTPS pour les deux origines d’un même site. Le mode local Android fonctionne dès l’installation. La synchronisation nécessite une plateforme avec Food activé.
 
+Le test navigateur de planification utilise Playwright Python et Chromium. Sur la base de développement, lancer `API_URL=http://127.0.0.1:3213 FOOD_WEB_URL=http://localhost:8767/food/ python3 apps/web/test/food-planning.py` après avoir servi le client. Le test vérifie la confirmation d’une proposition à emporter, les ingrédients à préparer et le total avec déplacement. CHROMIUM_BIN permet de choisir le binaire local.
+
 ## Modèle métier et indicateurs
 
 Les unités stockées sont le millième de gramme, de millilitre ou de pièce. La saisie accepte aussi le kilogramme, le centilitre et le litre avec leur facteur exact. Les montants sont des centièmes de la devise du foyer. EUR, CHF, CAD et USD sont proposés. Choisir la devise avant le premier montant enregistré évite de réinterpréter un prix historique. Une date civile inconnue est NULL. Les instants sont horodatés en UTC. Europe/Paris est le fuseau initial. Les lots sont séparés du catalogue. Le même GTIN peut revenir dans plusieurs achats. Un calcul FEFO réserve d’abord les lots utilisables les plus proches de leur date, puis ceux sans date. Les DLC dépassées sont exclues des propositions et de la déduction par recette. L’ouverture et la congélation n’allongent aucune échéance automatiquement.
