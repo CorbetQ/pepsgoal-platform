@@ -124,3 +124,9 @@ Erreur `unknown_device` (404) sur les routes `/v1/e2e/*` : l'appareil de chiffre
 ## Contenus téléchargeables
 
 Catalogue public (`GET /v1/content/catalog`, `GET /v1/content/:id`) et administration (`/v1/admin/content…`) : voir [content-api.md](content-api.md).
+
+### Profil Angers Demain
+
+`GET /v1/angers/me` retourne uniquement `{"id":"…"}` pour une identité PepsID liée et active. Le service vérifie le jeton à chaque requête par introspection RFC 7662 avec un émetteur exact, une audience unique dédiée, une expiration et le scope `angers.profile`. Un jeton révoqué renvoie 401, un compte non lié 403 et une panne du fournisseur 503. Le serveur ne crée aucune session PepsGoal lors de cette lecture.
+
+Activer la route en fournissant au processus serveur `ANGERS_PROFILE_CONFIG`, un objet JSON avec les clés `issuer`, `audience`, `introspection`, `resourceId` et `resourceSecret`. Le fournisseur doit avoir enregistré le client Android et la ressource d’introspection. En l’absence de configuration la route est désactivée. Conserver le secret de ressource dans la configuration privée de déploiement.

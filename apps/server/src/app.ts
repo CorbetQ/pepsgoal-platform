@@ -1,3 +1,4 @@
+import angersRoutes from './routes/angers.js';
 import {foodAiAvailable} from './lib/food-ranking.js';
 import foodRoutes from './routes/food.js';
 import suiteRoutes from './routes/suite.js';
@@ -64,6 +65,7 @@ export async function buildApp() {
     return reply.status(500).send({ error: 'server', message: 'Erreur interne, réessaie plus tard.' });
   });
 
+  await app.register(angersRoutes);
   if (env.HOME_ENABLED || env.FOOD_ENABLED) {
     await app.register(pepsidRoutes);
     await app.register(homeSession);

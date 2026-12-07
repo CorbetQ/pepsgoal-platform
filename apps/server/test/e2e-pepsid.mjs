@@ -16,6 +16,15 @@ const mock=https.createServer({key:await readFile(process.env.TEST_TLS_KEY),cert
  if(u.pathname==='/.well-known/openid-configuration')res.end(JSON.stringify({issuer,authorization_endpoint:issuer+'/authorize',token_endpoint:issuer+'/token',
    jwks_uri:issuer+'/jwks',response_types_supported:['code'],id_token_signing_alg_values_supported:['RS256'],subject_types_supported:['public'],code_challenge_methods_supported:['S256']}));
  else if(u.pathname==='/jwks')res.end(JSON.stringify({keys:[{...jwk,kid:'local',alg:'RS256',use:'sig'}]}));
+ else if(u.pathname==='/introspect' && process.env.ANGERS_PROFILE_CONFIG) {
+   const atlas=JSON.parse(process.env.ANGERS_PROFILE_CONFIG);
+   const basic='Basic '+Buffer.from(atlas.resourceId+':'+atlas.resourceSecret).toString('base64');
+   if(req.headers.authorization!==basic){res.statusCode=401;res.end('{}');return;}
+   let body=''; for await(const part of req) body+=part;
+   const token=new URLSearchParams(body).get('token');
+   res.end(JSON.stringify({active:token==='atlas-local',iss:issuer,aud:atlas.audience,sub:subject,
+     exp:Math.floor(Date.now()/1000)+120,scope:'angers.profile'}));
+ }
  else if(u.pathname==='/token'){
    let body='';for await(const p of req)body+=p;
    const v=new URLSearchParams(body);
@@ -50,6 +59,12 @@ try{
   const food=await mobileFlow();assert.equal(food.clientId,cfg.foodAndroidId);
   const accepted=await post('/v1/pepsid/mobile/exchange',{flow:food.flow,idToken:await sign(food.clientId,food.nonce)});
   assert.equal(accepted.status,200);assert.equal((await accepted.json()).user.id,u.user.id);
+ }
+ if(process.env.ANGERS_PROFILE_CONFIG){
+  const me=token=>fetch(new URL('/v1/angers/me',api),{headers:{authorization:'Bearer '+token}});
+  const profile=await me('atlas-local');assert.equal(profile.status,200);assert.deepEqual(await profile.json(),{id:u.user.id});
+  assert.equal((await me('revoked')).status,401);
+  console.log('Angers Demain : identité partagée via introspection TLS, réponse minimale et révocation validées.');
  }
  console.log('OIDC local TLS : PKCE S256, state, nonce, signature, compte existant, session navigateur et échange Android à usage unique validés.');
 }finally{mock.close();await sql.end();}
